@@ -467,7 +467,10 @@ function demoTransfer(){
   "\n\nOkenn lajan reyèl pa voye."
  );
 }
-
+function updateCardPreview(){
+ const type=document.getElementById("cardType").value;
+ document.getElementById("cardPreview").textContent=type;
+  }
 function addDemoCard(){
  const type=document.getElementById("cardType").value;
 
