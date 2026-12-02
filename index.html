@@ -13,41 +13,66 @@ body{
  font-family:Arial,sans-serif;
  background:#f3f5fa;
  color:#14213d;
+ padding-bottom:85px;
 }
 
 header{
  background:#101d3a;
  color:white;
- padding:25px 20px;
- border-radius:0 0 25px 25px;
+ padding:20px;
+ border-radius:0 0 22px 22px;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
 }
 
-.logo{font-size:25px;font-weight:bold}
+.logo{
+ font-size:24px;
+ font-weight:bold;
+}
+
 .logo span{color:#e6b84b}
-header p{color:#dce3f1}
+
+.deposit-btn{
+ width:45px;
+ height:45px;
+ border-radius:50%;
+ background:#e6b84b;
+ color:#101d3a;
+ font-size:30px;
+ border:0;
+ margin:0;
+ padding:0;
+}
 
 main{
- padding:20px;
  max-width:600px;
  margin:auto;
+ padding:18px;
 }
 
-.card{
- background:white;
- padding:20px;
- border-radius:18px;
- margin:18px 0;
- box-shadow:0 4px 15px #0000000c;
-}
+.hidden{display:none!important}
 
 .balance{
  background:#14284f;
  color:white;
+ padding:24px;
  border-radius:18px;
- padding:23px;
+ margin-top:20px;
 }
 
-.balance h1{font-size:32px;margin:12px 0}
+.balance h1{
+ font-size:32px;
+ margin:12px 0;
+}
+
+.card{
+ background:white;
+ padding:18px;
+ border-radius:16px;
+ margin:15px 0;
+ box-shadow:0 4px 15px #0000000c;
+}
 
 button{
  background:#e6b84b;
@@ -58,6 +83,7 @@ button{
  cursor:pointer;
  width:100%;
  margin-top:10px;
+ color:#14213d;
 }
 
 input,select{
@@ -76,12 +102,13 @@ input,select{
 
 .actions button{flex:1}
 
-.small{font-size:12px;color:#777}
-
-footer{
- text-align:center;
- padding:25px;
+.small{
+ font-size:12px;
  color:#777;
+}
+
+.service-icon{
+ font-size:25px;
 }
 
 #qrcode{
@@ -96,13 +123,50 @@ footer{
  margin:15px auto;
 }
 
-.hidden{display:none}
-
 .notice{
  background:#fff5d9;
  padding:12px;
  border-radius:10px;
  font-size:13px;
+}
+
+nav{
+ position:fixed;
+ bottom:0;
+ left:0;
+ right:0;
+ background:white;
+ display:flex;
+ justify-content:space-around;
+ padding:10px 3px;
+ box-shadow:0 -3px 15px #00000012;
+ z-index:100;
+}
+
+nav button{
+ background:none;
+ margin:0;
+ padding:7px 2px;
+ width:25%;
+ color:#777;
+ font-size:12px;
+}
+
+nav button.active{
+ color:#14284f;
+ font-weight:bold;
+}
+
+nav span{
+ display:block;
+ font-size:21px;
+ margin-bottom:4px;
+}
+
+footer{
+ text-align:center;
+ padding:20px;
+ color:#777;
 }
 </style>
 </head>
@@ -111,178 +175,240 @@ footer{
 
 <header>
  <div class="logo">Transfert<span>Plus</span></div>
- <p id="slogan">Lajan w, kote w vle, lè w vle.</p>
 
- <select id="language" onchange="changeLanguage()">
-  <option value="ht">Kreyòl</option>
-  <option value="fr">Français</option>
-  <option value="en">English</option>
-  <option value="es">Español</option>
- </select>
+ <button class="deposit-btn"
+ onclick="openDeposit()"
+ title="Depo">+</button>
 </header>
 
 <main>
 
-<h2 id="welcome">Byenveni sou TransfertPlus</h2>
+<!-- PAJ AKÈY -->
+<section id="home">
 
-<div class="balance">
- <p id="wallet">Balans bous demonstrasyon</p>
- <h1>25,000 HTG</h1>
- <p>100 USD</p>
- <span class="small" style="color:#ddd">
- Demo sèlman — pa gen lajan reyèl.
- </span>
-</div>
-<div class="card">
- <h3>📜 Istwa tranzaksyon</h3>
- <p class="small">Dènye operasyon ou fè yo ap parèt la.</p>
+ <h2>Byenveni sou TransfertPlus</h2>
 
- <div id="transactionHistory">
-  <p class="small">Pa gen tranzaksyon pou kounye a.</p>
+ <div class="balance">
+  <p>Balans bous mwen</p>
+  <h1>25,000 HTG</h1>
+  <p>100 USD</p>
+  <span class="small" style="color:#ddd">
+   Demo sèlman — pa gen lajan reyèl.
+  </span>
  </div>
-</div>
-<div class="card">
- <h3 id="services">Sèvis nou yo</h3>
-
- <div class="actions">
-  <button onclick="openSendForm()" id="send">Voye lajan</button>
-  <button onclick="alert('Fonksyon resepsyon demonstrasyon.')"
-  id="receive">Resevwa</button>
- </div>
-
- <button onclick="alert('Depo ak retrè poko disponib.')"
- id="deposit">Depo ak retrè</button>
-<div class="card">
- <button onclick="openSettings()">
-  ⚙️ Paramèt
- </button>
-</div>
-
-<div class="card">
- <h3>Kont kliyan</h3>
-
- <input type="text" id="fullname"
- placeholder="Non konplè ou">
-
- <input type="text" id="contact"
- placeholder="Nimewo telefòn oswa imèl">
-
- <input type="password" id="password"
- placeholder="Modpas demonstrasyon">
-
- <button onclick="registerDemo()">Kreye kont mwen</button>
-
- <p id="accountMessage"></p>
-
- <p class="small">
- Demonstrasyon sèlman. Pa itilize vrè modpas ou.
- </p>
-</div>
-
-<div class="card">
- <div class="card">
- <h3>💳 Kat labank mwen</h3>
-
- <p>Chwazi kalite kat ou vle itilize:</p>
-
- <select id="cardType" onchange="updateCardPreview()">
-  <option value="Visa">Visa</option>
-  <option value="Mastercard">Mastercard</option>
- </select>
-
- <div style="background:#10264a;color:white;
- padding:20px;border-radius:15px;margin:15px 0;">
-
-  <h2 id="cardPreview">VISA</h2>
-  <p>TRANSFERTPLUS</p>
-  <p>•••• •••• •••• 0000</p>
-  <p>KAT DEMONSTRASYON</p>
-
- </div>
-
- <button onclick="addDemoCard()">
-  Ajoute kat mwen
- </button>
-
- <p id="cardMessage" class="small"></p>
-
- <p class="small">
-  Demonstrasyon sèlman. Pa antre enfòmasyon kat reyèl.
- </p>
- </div>
-
- <p class="small">
- Kreye QR Code pa ou pou lòt itilizatè ka eskane li.
- </p>
-
- <button onclick="createMyQR()">Montre QR Code mwen</button>
-
- <div id="qrcode"></div>
- <p id="qrMessage" class="small"></p>
-</div>
-
-<div class="card">
- <h3>📷 Eskane QR Code</h3>
-
-<div class="card">
- <h3>📲 QR Code pèsonèl mwen</h3>
-
- <p class="small">
- Kreye QR Code pa ou pou lòt itilizatè ka eskane li.
- </p>
 
  <div class="card">
- <h3>📷 Eskane QR Code</h3>
+  <h3>Sa ou vle fè?</h3>
 
- <p class="small">
- Eskane QR Code moun ou vle voye lajan ba li.
- </p>
+  <div class="actions">
+   <button onclick="showPage('transfer')">
+    💸 Voye lajan
+   </button>
 
- <button onclick="startScanner()">Louvri kamera</button>
-
- <div id="reader"></div>
-
- <p id="scanMessage" class="small"></p>
-
- <button onclick="stopScanner()">Fèmen kamera</button>
+   <button onclick="alert('Fonksyon resepsyon demonstrasyon.')">
+    📥 Resevwa
+   </button>
+  </div>
  </div>
 
- <div id="qrcode"></div>
- <p id="qrMessage" class="small"></p>
-</div>
+ <div class="notice">
+  Byenveni nan TransfertPlus.
+  Jere demonstrasyon tranzaksyon ou yo fasilman.
+ </div>
 
- <button onclick="startScanner()">Louvri kamera</button>
+</section>
 
- <div id="reader"></div>
 
- <p id="scanMessage" class="small"></p>
+<!-- PAJ TRANSFÈ -->
+<section id="transfer" class="hidden">
 
- <button onclick="stopScanner()">Fèmen kamera</button>
-</div>
+ <h2>💸 Voye lajan</h2>
 
-<div class="card" id="transferForm">
- <h3 id="transfer">Demonstrasyon transfè</h3>
+ <div class="card">
 
- <input type="text" id="recipient"
- placeholder="Nimewo telefòn oswa imèl moun nan">
+  <h3>Enfòmasyon transfè</h3>
 
- <input type="number" id="amount"
- placeholder="Montan">
+  <input type="text" id="recipient"
+  placeholder="Nimewo telefòn oswa imèl moun nan">
 
- <select id="currency">
-  <option>HTG</option>
-  <option>USD</option>
- </select>
+  <input type="number" id="amount"
+  placeholder="Montan">
 
- <button onclick="demoTransfer()" id="confirm">
- Teste transfè demonstrasyon
- </button>
+  <select id="currency">
+   <option>HTG</option>
+   <option>USD</option>
+  </select>
 
- <p class="small" id="notice">
- Pa antre okenn enfòmasyon pèsonèl reyèl.
- Fonksyon sa a se yon tès vizyèl sèlman.
- </p>
-</div>
+  <button onclick="demoTransfer()">
+   Konfime transfè demonstrasyon
+  </button>
+
+  <p class="small">
+   Pa antre okenn enfòmasyon pèsonèl reyèl.
+  </p>
+
+ </div>
+
+</section>
+
+
+<!-- PAJ QR CODE -->
+<section id="qrpage" class="hidden">
+
+ <h2>📷 QR Code</h2>
+
+ <div class="card">
+
+  <h3>QR Code pèsonèl mwen</h3>
+
+  <p class="small">
+   Antre non ak kontak ou nan Paramèt pou kreye QR Code ou.
+  </p>
+
+  <button onclick="createMyQR()">
+   Montre QR Code mwen
+  </button>
+
+  <div id="qrcode"></div>
+  <p id="qrMessage" class="small"></p>
+
+ </div>
+
+ <div class="card">
+
+  <h3>Eskane QR Code</h3>
+
+  <p class="small">
+   Eskane QR Code moun ou vle voye lajan ba li.
+  </p>
+
+  <button onclick="startScanner()">
+   Louvri kamera
+  </button>
+
+  <div id="reader"></div>
+
+  <p id="scanMessage" class="small"></p>
+
+  <button onclick="stopScanner()">
+   Fèmen kamera
+  </button>
+
+ </div>
+
+</section>
+
+
+<!-- PARAMÈT -->
+<section id="settings" class="hidden">
+
+ <h2>⚙️ Paramèt</h2>
+
+ <div class="card">
+  <h3>📜 Istorik tranzaksyon</h3>
+
+  <div id="transactionHistory">
+   <p class="small">
+    Pa gen tranzaksyon pou kounye a.
+   </p>
+  </div>
+ </div>
+
+ <div class="card">
+
+  <h3>👤 Kont kliyan</h3>
+
+  <input type="text" id="fullname"
+  placeholder="Non konplè ou">
+
+  <input type="text" id="contact"
+  placeholder="Nimewo telefòn oswa imèl">
+
+  <input type="password" id="password"
+  placeholder="Modpas demonstrasyon">
+
+  <button onclick="registerDemo()">
+   Kreye kont mwen
+  </button>
+
+  <p id="accountMessage"></p>
+
+  <p class="small">
+   Demonstrasyon sèlman. Pa itilize vrè modpas ou.
+  </p>
+
+ </div>
+
+ <div class="card">
+
+  <h3>💳 Kat labank mwen</h3>
+
+  <select id="cardType" onchange="updateCardPreview()">
+   <option value="Visa">Visa</option>
+   <option value="Mastercard">Mastercard</option>
+  </select>
+
+  <div style="background:#10264a;color:white;
+  padding:20px;border-radius:15px;margin:15px 0;">
+
+   <h2 id="cardPreview">VISA</h2>
+   <p>TRANSFERTPLUS</p>
+   <p>•••• •••• •••• 0000</p>
+   <p>KAT DEMONSTRASYON</p>
+
+  </div>
+
+  <button onclick="addDemoCard()">
+   Ajoute kat mwen
+  </button>
+
+  <p id="cardMessage" class="small"></p>
+
+  <p class="small">
+   Pa antre enfòmasyon kat reyèl.
+  </p>
+
+ </div>
+
+ <div class="card">
+
+  <h3>🌍 Lang aplikasyon an</h3>
+
+  <select id="language" onchange="changeLanguage()">
+   <option value="ht">Kreyòl</option>
+   <option value="fr">Français</option>
+   <option value="en">English</option>
+   <option value="es">Español</option>
+  </select>
+
+ </div>
+
+</section>
+
+
+<!-- DEPO -->
+<section id="depositPage" class="hidden">
+
+ <h2>＋ Depo</h2>
+
+ <div class="card">
+
+  <h3>Fè yon depo</h3>
+
+  <p class="small">
+   Fonksyon depo a poko aktive.
+  </p>
+
+  <input type="number" placeholder="Antre montan depo a" disabled>
+
+  <button onclick="alert('Fonksyon depo a poko disponib.')">
+   Depo
+  </button>
+
+ </div>
+
+</section>
+
 
 <div class="notice">
  TransfertPlus se yon pwototip demonstrasyon.
@@ -291,76 +417,81 @@ footer{
 
 </main>
 
+
+<!-- MENI ANBA -->
+<nav>
+
+ <button class="active" id="nav-home"
+ onclick="showPage('home')">
+  <span>🏠</span>Akèy
+ </button>
+
+ <button id="nav-transfer"
+ onclick="showPage('transfer')">
+  <span>💸</span>Transfè
+ </button>
+
+ <button id="nav-qrpage"
+ onclick="showPage('qrpage')">
+  <span>📷</span>QR Code
+ </button>
+
+ <button id="nav-settings"
+ onclick="showPage('settings')">
+  <span>⚙️</span>Paramèt
+ </button>
+
+</nav>
+
+
 <footer>
  © 2026 TransfertPlus — Tout dwa rezève.
 </footer>
 
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
 <script src="https://unpkg.com/html5-qrcode"></script>
 
 <script>
 
-const translations={
-ht:{
-slogan:"Lajan w, kote w vle, lè w vle.",
-welcome:"Byenveni sou TransfertPlus",
-wallet:"Balans bous demonstrasyon",
-services:"Sèvis nou yo",
-send:"Voye lajan",
-receive:"Resevwa",
-deposit:"Depo ak retrè",
-transfer:"Demonstrasyon transfè",
-confirm:"Teste transfè demonstrasyon",
-notice:"Pa antre okenn enfòmasyon pèsonèl reyèl. Fonksyon sa a se yon tès vizyèl sèlman."
-},
-fr:{
-slogan:"Votre argent, où vous voulez, quand vous voulez.",
-welcome:"Bienvenue sur TransfertPlus",
-wallet:"Solde du portefeuille de démonstration",
-services:"Nos services",
-send:"Envoyer",
-receive:"Recevoir",
-deposit:"Dépôt et retrait",
-transfer:"Démonstration de transfert",
-confirm:"Tester le transfert",
-notice:"N'entrez aucune donnée personnelle réelle. Ceci est une démonstration."
-},
-en:{
-slogan:"Your money, wherever you want, whenever you want.",
-welcome:"Welcome to TransfertPlus",
-wallet:"Demo wallet balance",
-services:"Our services",
-send:"Send money",
-receive:"Receive",
-deposit:"Deposit and withdrawal",
-transfer:"Transfer demonstration",
-confirm:"Test demo transfer",
-notice:"Do not enter real personal information. This is a visual demo only."
-},
-es:{
-slogan:"Tu dinero, donde quieras y cuando quieras.",
-welcome:"Bienvenido a TransfertPlus",
-wallet:"Saldo de billetera de demostración",
-services:"Nuestros servicios",
-send:"Enviar dinero",
-receive:"Recibir",
-deposit:"Depósito y retiro",
-transfer:"Demostración de transferencia",
-confirm:"Probar transferencia",
-notice:"No introduzcas datos personales reales. Esto es solo una demostración."
-}
-};
+// NAVIGASYON
 
-function changeLanguage(){
- const lang=document.getElementById("language").value;
- const t=translations[lang];
+function showPage(page){
 
- Object.keys(t).forEach(id=>{
-  document.getElementById(id).textContent=t[id];
+ stopScanner();
+
+ document.querySelectorAll("main > section").forEach(section=>{
+  section.classList.add("hidden");
  });
+
+ document.getElementById(page).classList.remove("hidden");
+
+ document.querySelectorAll("nav button").forEach(button=>{
+  button.classList.remove("active");
+ });
+
+ const navButton=document.getElementById("nav-"+page);
+
+ if(navButton){
+  navButton.classList.add("active");
+ }
+
+ window.scrollTo(0,0);
 }
+
+
+// DEPO
+
+function openDeposit(){
+ showPage("depositPage");
+}
+
+
+// KONT KLIYAN
 
 function registerDemo(){
+
  const name=document.getElementById("fullname").value.trim();
  const contact=document.getElementById("contact").value.trim();
 
@@ -375,20 +506,16 @@ function registerDemo(){
  alert("Enskripsyon demonstrasyon reyisi.");
 }
 
-function openSendForm(){
- document.getElementById("transferForm").scrollIntoView({
-  behavior:"smooth",
-  block:"center"
- });
- document.getElementById("recipient").focus();
-}
+
+// QR CODE PÈSONÈL
 
 function createMyQR(){
+
  const contact=document.getElementById("contact").value.trim();
  const name=document.getElementById("fullname").value.trim();
 
  if(!contact || !name){
-  alert("Tanpri antre non ou ak kontak ou nan seksyon Kont kliyan an anvan.");
+  alert("Tanpri antre non ou ak kontak ou nan Paramèt anvan.");
   return;
  }
 
@@ -406,6 +533,9 @@ function createMyQR(){
  "QR Code demonstrasyon pou "+name;
 }
 
+
+// ESKANÈ QR
+
 let scanner=null;
 
 async function startScanner(){
@@ -416,6 +546,11 @@ async function startScanner(){
  }
 
  try{
+
+  if(scanner){
+   await stopScanner();
+  }
+
   scanner=new Html5Qrcode("reader");
 
   await scanner.start(
@@ -439,31 +574,47 @@ async function startScanner(){
 
     await stopScanner();
 
-    openSendForm();
+    showPage("transfer");
+
    }
   );
 
  }catch(error){
+
   alert("Kamera a pa disponib. Verifye pèmisyon kamera navigatè a.");
+
  }
 }
 
+
 async function stopScanner(){
+
  if(scanner){
+
   try{
+
    if(scanner.isScanning){
     await scanner.stop();
    }
+
    scanner.clear();
+
   }catch(error){}
+
   scanner=null;
  }
+
 }
 
- function demoTransfer(){
+
+// TRANSFÈ DEMONSTRASYON
+
+function demoTransfer(){
 
  const recipient=document.getElementById("recipient").value.trim();
+
  const amount=Number(document.getElementById("amount").value);
+
  const currency=document.getElementById("currency").value;
 
  if(!recipient || !amount || amount<=0){
@@ -473,11 +624,18 @@ async function stopScanner(){
 
  const history=document.getElementById("transactionHistory");
 
+ const emptyMessage=history.querySelector(".small");
+
+ if(emptyMessage && history.children.length===1){
+  history.innerHTML="";
+ }
+
  const item=document.createElement("p");
+
  item.textContent=
-  "✅ Transfè demonstrasyon — "+
-  recipient+" — "+amount+" "+currency+
-  " — "+new Date().toLocaleString();
+ "✅ Transfè demonstrasyon — "+
+ recipient+" — "+amount+" "+currency+
+ " — "+new Date().toLocaleString();
 
  history.prepend(item);
 
@@ -487,26 +645,74 @@ async function stopScanner(){
   "\nMontan: "+amount+" "+currency+
   "\n\nOkenn lajan reyèl pa voye."
  );
- }
 
-  "DEMONSTRASYON SÈLMAN\n\n"+
-  "Destinatè: "+recipient+
-  "\nMontan: "+amount+" "+currency+
-  "\n\nOkenn lajan reyèl pa voye."
- );
+ document.getElementById("recipient").value="";
+ document.getElementById("amount").value="";
 }
+
+
+// KAT LABANK
+
 function updateCardPreview(){
+
  const type=document.getElementById("cardType").value;
+
  document.getElementById("cardPreview").textContent=type;
-  }
+
+}
+
+
 function addDemoCard(){
+
  const type=document.getElementById("cardType").value;
 
  document.getElementById("cardMessage").textContent=
  "Kat "+type+" la ajoute nan demonstrasyon an!";
 
  alert("Demonstrasyon sèlman. Pa gen okenn kat reyèl ki anrejistre.");
+
 }
- </script>
+
+
+// LANG
+
+const translations={
+
+ ht:{
+  welcome:"Byenveni sou TransfertPlus",
+  balance:"Balans bous mwen"
+ },
+
+ fr:{
+  welcome:"Bienvenue sur TransfertPlus",
+  balance:"Solde de mon portefeuille"
+ },
+
+ en:{
+  welcome:"Welcome to TransfertPlus",
+  balance:"My wallet balance"
+ },
+
+ es:{
+  welcome:"Bienvenido a TransfertPlus",
+  balance:"Saldo de mi billetera"
+ }
+
+};
+
+function changeLanguage(){
+
+ const lang=document.getElementById("language").value;
+
+ const t=translations[lang];
+
+ document.querySelector("#home h2").textContent=t.welcome;
+
+ document.querySelector(".balance p").textContent=t.balance;
+
+}
+
+</script>
+
 </body>
 </html>
