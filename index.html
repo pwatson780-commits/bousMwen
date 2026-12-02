@@ -1,1 +1,243 @@
+<!DOCTYPE html>
+<html lang="ht">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TransfertPlus</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#f3f5fa;
+ color:#14213d;
+}
+header{
+ background:#101d3a;
+ color:white;
+ padding:25px 20px;
+ border-radius:0 0 25px 25px;
+}
+.logo{font-size:25px;font-weight:bold}
+.logo span{color:#e6b84b}
+header p{color:#dce3f1}
+main{padding:20px;max-width:600px;margin:auto}
+.card{
+ background:white;
+ padding:20px;
+ border-radius:18px;
+ margin:18px 0;
+ box-shadow:0 4px 15px #0000000c;
+}
+.balance{
+ background:#14284f;
+ color:white;
+ border-radius:18px;
+ padding:23px;
+}
+.balance h1{font-size:32px;margin:12px 0}
+button{
+ background:#e6b84b;
+ border:0;
+ padding:14px;
+ border-radius:10px;
+ font-weight:bold;
+ cursor:pointer;
+ width:100%;
+ margin-top:10px;
+}
+input,select{
+ width:100%;
+ padding:14px;
+ margin:8px 0;
+ border:1px solid #d6dce8;
+ border-radius:10px;
+ font-size:16px;
+}
+.actions{display:flex;gap:12px}
+.actions button{flex:1}
+.small{font-size:12px;color:#777}
+footer{text-align:center;padding:25px;color:#777}
+</style>
+</head>
+<body>
 
+<header>
+ <div class="logo">Transfert<span>Plus</span></div>
+ <p id="slogan">Lajan w, kote w vle, lè w vle.</p>
+ <select id="language" onchange="changeLanguage()">
+  <option value="ht">Kreyòl</option>
+  <option value="fr">Français</option>
+  <option value="en">English</option>
+  <option value="es">Español</option>
+ </select>
+</header>
+
+<main>
+ <h2 id="welcome">Byenveni sou TransfertPlus</h2>
+
+ <div class="balance">
+  <p id="wallet">Balans bous demonstrasyon</p>
+  <h1>25,000 HTG</h1>
+  <p>100 USD</p>
+  <span class="small" style="color:#ddd">
+   Demo sèlman — pa gen lajan reyèl.
+  </span>
+ </div>
+
+ <div class="card">
+  <h3 id="services">Sèvis nou yo</h3>
+  <div class="actions">
+   <button onclick="alert('Fonksyon sa a poko aktive.')"
+   id="send">Voye lajan</button>
+   <button onclick="alert('Fonksyon sa a poko aktive.')"
+   id="receive">Resevwa</button>
+  </div>
+  <button onclick="alert('Fonksyon sa a poko aktive.')"
+  id="deposit">Depo ak retrè</button>
+ </div>
+
+ <div class="card">
+  <h3 id="transfer">Demonstrasyon transfè</h3>
+  <input type="text" id="recipient"
+  placeholder="Nimewo telefòn oswa imèl moun nan">
+  <input type="number" id="amount"
+  placeholder="Montan">
+  <select id="currency">
+   <option>HTG</option>
+   <option>USD</option>
+  </select>
+  <button onclick="demoTransfer()" id="confirm">
+   Teste transfè demonstrasyon
+  </button>
+  <p class="small" id="notice">
+   Pa antre okenn enfòmasyon pèsonèl reyèl.
+   Fonksyon sa a se yon tès vizyèl sèlman.
+  </p>
+ </div>
+</main>
+
+<footer>
+ © 2026 TransfertPlus — Tout dwa rezève.
+</footer>
+
+<script>
+const translations={
+ht:{
+slogan:"Lajan w, kote w vle, lè w vle.",
+welcome:"Byenveni sou TransfertPlus",
+wallet:"Balans bous demonstrasyon",
+services:"Sèvis nou yo",
+send:"Voye lajan",
+receive:"Resevwa",
+deposit:"Depo ak retrè",
+transfer:"Demonstrasyon transfè",
+confirm:"Teste transfè demonstrasyon",
+notice:"Pa antre okenn enfòmasyon pèsonèl reyèl. Fonksyon sa a se yon tès vizyèl sèlman."
+},
+fr:{
+slogan:"Votre argent, où vous voulez, quand vous voulez.",
+welcome:"Bienvenue sur TransfertPlus",
+wallet:"Solde du portefeuille de démonstration",
+services:"Nos services",
+send:"Envoyer",
+receive:"Recevoir",
+deposit:"Dépôt et retrait",
+transfer:"Démonstration de transfert",
+confirm:"Tester le transfert",
+notice:"N'entrez aucune donnée personnelle réelle. Ceci est une démonstration."
+},
+en:{
+slogan:"Your money, wherever you want, whenever you want.",
+welcome:"Welcome to TransfertPlus",
+wallet:"Demo wallet balance",
+services:"Our services",
+send:"Send money",
+receive:"Receive",
+deposit:"Deposit and withdrawal",
+transfer:"Transfer demonstration",
+confirm:"Test demo transfer",
+notice:"Do not enter real personal information. This is a visual demo only."
+},
+es:{
+slogan:"Tu dinero, donde quieras y cuando quieras.",
+welcome:"Bienvenido a TransfertPlus",
+wallet:"Saldo de billetera de demostración",
+services:"Nuestros servicios",
+send:"Enviar dinero",
+receive:"Recibir",
+deposit:"Depósito y retiro",
+transfer:"Demostración de transferencia",
+confirm:"Probar transferencia",
+notice:"No introduzcas datos personales reales. Esto es solo una demostración."
+}
+};
+
+function changeLanguage(){
+ const lang=document.getElementById("language").value;
+ const t=translations[lang];
+ Object.keys(t).forEach(id=>{
+  document.getElementById(id).textContent=t[id];
+ });
+}
+
+function demoTransfer(){
+ const recipient=document.getElementById("recipient").value;
+ const amount=document.getElementById("amount").value;
+ if(!recipient || !amount || Number(amount)<=0){
+  alert("Tanpri ranpli chan yo kòrèkteman.");
+  return;
+ }
+ alert("Sa se yon demonstrasyon sèlman. Okenn lajan pa voye.");
+}
+</script>
+</body>
+</html>
+<div class="card" id="account">
+  <h3>Kont kliyan</h3>
+
+  <input type="text" id="fullname"
+  placeholder="Non konplè ou">
+
+  <input type="text" id="contact"
+  placeholder="Nimewo telefòn oswa imèl">
+
+  <input type="password" id="password"
+  placeholder="Modpas">
+
+  <button onclick="registerDemo()">
+    Kreye kont mwen
+  </button>
+
+  <button onclick="loginDemo()">
+    Konekte
+  </button>
+
+  <p id="accountMessage"></p>
+
+  <p class="small">
+    Demonstrasyon sèlman. Pa itilize vrè modpas ou.
+  </p>
+</div>
+
+<script>
+function registerDemo(){
+  let name=document.getElementById("fullname").value;
+  let contact=document.getElementById("contact").value;
+  let password=document.getElementById("password").value;
+
+  if(!name || !contact || !password){
+    alert("Tanpri ranpli tout chan yo.");
+    return;
+  }
+
+  document.getElementById("accountMessage").textContent =
+  "Kont demonstrasyon an pare pou teste, "+name+"!";
+}
+
+function loginDemo(){
+  alert("Koneksyon demonstrasyon sèlman. Sistèm sekirize a poko aktive.");
+}
+</script>
+</body>
+</html>
