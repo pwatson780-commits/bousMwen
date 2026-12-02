@@ -93,7 +93,8 @@ footer{text-align:center;padding:25px;color:#777}
    <button onclick="alert('Fonksyon sa a poko aktive.')"
    id="receive">Resevwa</button>
   </div>
-  <button onclick="alert('Fonksyon sa a poko aktive.')"
+  <button onclick="openSendForm()"
+id="send">Voye lajan</button>
   id="deposit">Depo ak retrè</button>
  </div>
 
@@ -180,7 +181,14 @@ function changeLanguage(){
   document.getElementById(id).textContent=t[id];
  });
 }
+function openSendForm(){
+  document.getElementById("recipient").scrollIntoView({
+    behavior:"smooth",
+    block:"center"
+  });
 
+  document.getElementById("recipient").focus();
+                        }
 function demoTransfer(){
  const recipient=document.getElementById("recipient").value;
  const amount=document.getElementById("amount").value;
