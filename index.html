@@ -456,7 +456,7 @@ async function stopScanner(){
  }
 }
 
-function demoTransfer(){
+ function demoTransfer(){
 
  const recipient=document.getElementById("recipient").value.trim();
  const amount=Number(document.getElementById("amount").value);
@@ -465,6 +465,24 @@ function demoTransfer(){
  if(!recipient || !amount || amount<=0){
   alert("Tanpri ranpli enfòmasyon transfè yo kòrèkteman.");
   return;
+ }
+
+ const history=document.getElementById("transactionHistory");
+
+ const item=document.createElement("p");
+ item.textContent=
+  "✅ Transfè demonstrasyon — "+
+  recipient+" — "+amount+" "+currency+
+  " — "+new Date().toLocaleString();
+
+ history.prepend(item);
+
+ alert(
+  "DEMONSTRASYON SÈLMAN\n\n"+
+  "Destinatè: "+recipient+
+  "\nMontan: "+amount+" "+currency+
+  "\n\nOkenn lajan reyèl pa voye."
+ );
  }
 
  alert(
