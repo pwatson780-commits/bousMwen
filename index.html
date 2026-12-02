@@ -4,24 +4,34 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TransfertPlus</title>
+
 <style>
 *{box-sizing:border-box}
+
 body{
  margin:0;
  font-family:Arial,sans-serif;
  background:#f3f5fa;
  color:#14213d;
 }
+
 header{
  background:#101d3a;
  color:white;
  padding:25px 20px;
  border-radius:0 0 25px 25px;
 }
+
 .logo{font-size:25px;font-weight:bold}
 .logo span{color:#e6b84b}
 header p{color:#dce3f1}
-main{padding:20px;max-width:600px;margin:auto}
+
+main{
+ padding:20px;
+ max-width:600px;
+ margin:auto;
+}
+
 .card{
  background:white;
  padding:20px;
@@ -29,13 +39,16 @@ main{padding:20px;max-width:600px;margin:auto}
  margin:18px 0;
  box-shadow:0 4px 15px #0000000c;
 }
+
 .balance{
  background:#14284f;
  color:white;
  border-radius:18px;
  padding:23px;
 }
+
 .balance h1{font-size:32px;margin:12px 0}
+
 button{
  background:#e6b84b;
  border:0;
@@ -46,6 +59,7 @@ button{
  width:100%;
  margin-top:10px;
 }
+
 input,select{
  width:100%;
  padding:14px;
@@ -54,17 +68,51 @@ input,select{
  border-radius:10px;
  font-size:16px;
 }
-.actions{display:flex;gap:12px}
+
+.actions{
+ display:flex;
+ gap:12px;
+}
+
 .actions button{flex:1}
+
 .small{font-size:12px;color:#777}
-footer{text-align:center;padding:25px;color:#777}
+
+footer{
+ text-align:center;
+ padding:25px;
+ color:#777;
+}
+
+#qrcode{
+ display:flex;
+ justify-content:center;
+ margin:20px auto;
+}
+
+#reader{
+ width:100%;
+ max-width:350px;
+ margin:15px auto;
+}
+
+.hidden{display:none}
+
+.notice{
+ background:#fff5d9;
+ padding:12px;
+ border-radius:10px;
+ font-size:13px;
+}
 </style>
 </head>
+
 <body>
 
 <header>
  <div class="logo">Transfert<span>Plus</span></div>
  <p id="slogan">Lajan w, kote w vle, lè w vle.</p>
+
  <select id="language" onchange="changeLanguage()">
   <option value="ht">Kreyòl</option>
   <option value="fr">Français</option>
@@ -74,55 +122,121 @@ footer{text-align:center;padding:25px;color:#777}
 </header>
 
 <main>
- <h2 id="welcome">Byenveni sou TransfertPlus</h2>
 
- <div class="balance">
-  <p id="wallet">Balans bous demonstrasyon</p>
-  <h1>25,000 HTG</h1>
-  <p>100 USD</p>
-  <span class="small" style="color:#ddd">
-   Demo sèlman — pa gen lajan reyèl.
-  </span>
+<h2 id="welcome">Byenveni sou TransfertPlus</h2>
+
+<div class="balance">
+ <p id="wallet">Balans bous demonstrasyon</p>
+ <h1>25,000 HTG</h1>
+ <p>100 USD</p>
+ <span class="small" style="color:#ddd">
+ Demo sèlman — pa gen lajan reyèl.
+ </span>
+</div>
+
+<div class="card">
+ <h3 id="services">Sèvis nou yo</h3>
+
+ <div class="actions">
+  <button onclick="openSendForm()" id="send">Voye lajan</button>
+  <button onclick="alert('Fonksyon resepsyon demonstrasyon.')"
+  id="receive">Resevwa</button>
  </div>
 
- <div class="card">
-  <h3 id="services">Sèvis nou yo</h3>
-  <div class="actions">
-   <button onclick="alert('Fonksyon sa a poko aktive.')"
-   id="send">Voye lajan</button>
-   <button onclick="alert('Fonksyon sa a poko aktive.')"
-   id="receive">Resevwa</button>
-  </div>
-  <button onclick="openSendForm()"
-id="send">Voye lajan</button>
-  id="deposit">Depo ak retrè</button>
- </div>
+ <button onclick="alert('Depo ak retrè poko disponib.')"
+ id="deposit">Depo ak retrè</button>
+</div>
 
- <div class="card">
-  <h3 id="transfer">Demonstrasyon transfè</h3>
-  <input type="text" id="recipient"
-  placeholder="Nimewo telefòn oswa imèl moun nan">
-  <input type="number" id="amount"
-  placeholder="Montan">
-  <select id="currency">
-   <option>HTG</option>
-   <option>USD</option>
-  </select>
-  <button onclick="demoTransfer()" id="confirm">
-   Teste transfè demonstrasyon
-  </button>
-  <p class="small" id="notice">
-   Pa antre okenn enfòmasyon pèsonèl reyèl.
-   Fonksyon sa a se yon tès vizyèl sèlman.
-  </p>
- </div>
+<div class="card">
+ <h3>Kont kliyan</h3>
+
+ <input type="text" id="fullname"
+ placeholder="Non konplè ou">
+
+ <input type="text" id="contact"
+ placeholder="Nimewo telefòn oswa imèl">
+
+ <input type="password" id="password"
+ placeholder="Modpas demonstrasyon">
+
+ <button onclick="registerDemo()">Kreye kont mwen</button>
+
+ <p id="accountMessage"></p>
+
+ <p class="small">
+ Demonstrasyon sèlman. Pa itilize vrè modpas ou.
+ </p>
+</div>
+
+<div class="card">
+ <h3>📲 QR Code pèsonèl mwen</h3>
+
+ <p class="small">
+ Kreye QR Code pa ou pou lòt itilizatè ka eskane li.
+ </p>
+
+ <button onclick="createMyQR()">Montre QR Code mwen</button>
+
+ <div id="qrcode"></div>
+ <p id="qrMessage" class="small"></p>
+</div>
+
+<div class="card">
+ <h3>📷 Eskane QR Code</h3>
+
+ <p class="small">
+ Eskane QR Code moun ou vle voye lajan ba li.
+ </p>
+
+ <button onclick="startScanner()">Louvri kamera</button>
+
+ <div id="reader"></div>
+
+ <p id="scanMessage" class="small"></p>
+
+ <button onclick="stopScanner()">Fèmen kamera</button>
+</div>
+
+<div class="card" id="transferForm">
+ <h3 id="transfer">Demonstrasyon transfè</h3>
+
+ <input type="text" id="recipient"
+ placeholder="Nimewo telefòn oswa imèl moun nan">
+
+ <input type="number" id="amount"
+ placeholder="Montan">
+
+ <select id="currency">
+  <option>HTG</option>
+  <option>USD</option>
+ </select>
+
+ <button onclick="demoTransfer()" id="confirm">
+ Teste transfè demonstrasyon
+ </button>
+
+ <p class="small" id="notice">
+ Pa antre okenn enfòmasyon pèsonèl reyèl.
+ Fonksyon sa a se yon tès vizyèl sèlman.
+ </p>
+</div>
+
+<div class="notice">
+ TransfertPlus se yon pwototip demonstrasyon.
+ Okenn lajan reyèl pa voye ni resevwa.
+</div>
+
 </main>
 
 <footer>
  © 2026 TransfertPlus — Tout dwa rezève.
 </footer>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode"></script>
+
 <script>
+
 const translations={
 ht:{
 slogan:"Lajan w, kote w vle, lè w vle.",
@@ -177,75 +291,132 @@ notice:"No introduzcas datos personales reales. Esto es solo una demostración."
 function changeLanguage(){
  const lang=document.getElementById("language").value;
  const t=translations[lang];
+
  Object.keys(t).forEach(id=>{
   document.getElementById(id).textContent=t[id];
  });
 }
-function openSendForm(){
-  document.getElementById("recipient").scrollIntoView({
-    behavior:"smooth",
-    block:"center"
-  });
 
-  document.getElementById("recipient").focus();
-                        }
-function demoTransfer(){
- const recipient=document.getElementById("recipient").value;
- const amount=document.getElementById("amount").value;
- if(!recipient || !amount || Number(amount)<=0){
-  alert("Tanpri ranpli chan yo kòrèkteman.");
+function registerDemo(){
+ const name=document.getElementById("fullname").value.trim();
+ const contact=document.getElementById("contact").value.trim();
+
+ if(!name || !contact){
+  alert("Tanpri antre non ou ak kontak ou.");
   return;
  }
- alert("Sa se yon demonstrasyon sèlman. Okenn lajan pa voye.");
+
+ document.getElementById("accountMessage").textContent=
+ "Kont demonstrasyon an pare pou teste, "+name+"!";
+
+ alert("Enskripsyon demonstrasyon reyisi.");
 }
+
+function openSendForm(){
+ document.getElementById("transferForm").scrollIntoView({
+  behavior:"smooth",
+  block:"center"
+ });
+ document.getElementById("recipient").focus();
+}
+
+function createMyQR(){
+ const contact=document.getElementById("contact").value.trim();
+ const name=document.getElementById("fullname").value.trim();
+
+ if(!contact || !name){
+  alert("Tanpri antre non ou ak kontak ou nan seksyon Kont kliyan an anvan.");
+  return;
+ }
+
+ const qrData="TRANSFERTPLUS|"+contact;
+
+ document.getElementById("qrcode").innerHTML="";
+
+ new QRCode(document.getElementById("qrcode"),{
+  text:qrData,
+  width:200,
+  height:200
+ });
+
+ document.getElementById("qrMessage").textContent=
+ "QR Code demonstrasyon pou "+name;
+}
+
+let scanner=null;
+
+async function startScanner(){
+
+ if(typeof Html5Qrcode==="undefined"){
+  alert("Sistèm eskanè a poko chaje. Verifye koneksyon entènèt ou.");
+  return;
+ }
+
+ try{
+  scanner=new Html5Qrcode("reader");
+
+  await scanner.start(
+   {facingMode:"environment"},
+   {fps:10,qrbox:220},
+
+   async function(decodedText){
+
+    if(!decodedText.startsWith("TRANSFERTPLUS|")){
+     document.getElementById("scanMessage").textContent=
+     "QR Code sa a pa yon QR TransfertPlus.";
+     return;
+    }
+
+    const contact=decodedText.split("|")[1];
+
+    document.getElementById("recipient").value=contact;
+
+    document.getElementById("scanMessage").textContent=
+    "Kont moun k ap resevwa a idantifye: "+contact;
+
+    await stopScanner();
+
+    openSendForm();
+   }
+  );
+
+ }catch(error){
+  alert("Kamera a pa disponib. Verifye pèmisyon kamera navigatè a.");
+ }
+}
+
+async function stopScanner(){
+ if(scanner){
+  try{
+   if(scanner.isScanning){
+    await scanner.stop();
+   }
+   scanner.clear();
+  }catch(error){}
+  scanner=null;
+ }
+}
+
+function demoTransfer(){
+
+ const recipient=document.getElementById("recipient").value.trim();
+ const amount=Number(document.getElementById("amount").value);
+ const currency=document.getElementById("currency").value;
+
+ if(!recipient || !amount || amount<=0){
+  alert("Tanpri ranpli enfòmasyon transfè yo kòrèkteman.");
+  return;
+ }
+
+ alert(
+  "DEMONSTRASYON SÈLMAN\n\n"+
+  "Destinatè: "+recipient+
+  "\nMontan: "+amount+" "+currency+
+  "\n\nOkenn lajan reyèl pa voye."
+ );
+}
+
 </script>
-</body>
-</html>
-<div class="card" id="account">
-  <h3>Kont kliyan</h3>
 
-  <input type="text" id="fullname"
-  placeholder="Non konplè ou">
-
-  <input type="text" id="contact"
-  placeholder="Nimewo telefòn oswa imèl">
-
-  <input type="password" id="password"
-  placeholder="Modpas">
-
-  <button onclick="registerDemo()">
-    Kreye kont mwen
-  </button>
-
-  <button onclick="loginDemo()">
-    Konekte
-  </button>
-
-  <p id="accountMessage"></p>
-
-  <p class="small">
-    Demonstrasyon sèlman. Pa itilize vrè modpas ou.
-  </p>
-</div>
-
-<script>
-function registerDemo(){
-  let name=document.getElementById("fullname").value;
-  let contact=document.getElementById("contact").value;
-  let password=document.getElementById("password").value;
-
-  if(!name || !contact || !password){
-    alert("Tanpri ranpli tout chan yo.");
-    return;
-  }
-
-  document.getElementById("accountMessage").textContent =
-  "Kont demonstrasyon an pare pou teste, "+name+"!";
-}
-
-function loginDemo(){
-  alert("Koneksyon demonstrasyon sèlman. Sistèm sekirize a poko aktive.");
-}
-</script>
 </body>
 </html>
