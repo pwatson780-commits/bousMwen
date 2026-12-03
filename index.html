@@ -315,7 +315,107 @@ footer{
  </div>
 
  <div class="card">
+// SISTÈM DEPO DEMONSTRASYON
 
+function submitDeposit(){
+
+ const amount = Number(
+  document.getElementById("depositAmount").value
+ );
+
+ const currency =
+  document.getElementById("depositCurrency").value;
+
+ const method =
+  document.getElementById("depositMethod").value;
+
+ const reference =
+  document.getElementById("depositReference").value.trim();
+
+ if(!amount || amount <= 0){
+  alert("Tanpri antre yon montan ki valab.");
+  return;
+ }
+
+ if(!method){
+  alert("Tanpri chwazi yon metòd peman.");
+  return;
+ }
+
+ if(!reference){
+  alert("Tanpri antre nimewo referans lan.");
+  return;
+ }
+
+ const date = new Date().toLocaleString();
+
+ const deposit = document.createElement("div");
+
+ deposit.className = "card";
+
+ const title = document.createElement("h4");
+ title.textContent = "⏳ Depo an atant";
+
+ const amountText = document.createElement("p");
+ amountText.textContent = "Montan: " + amount + " " + currency;
+
+ const methodText = document.createElement("p");
+ methodText.textContent = "Metòd: " + method;
+
+ const referenceText = document.createElement("p");
+ referenceText.textContent = "Referans: " + reference;
+
+ const dateText = document.createElement("p");
+ dateText.textContent = "Dat: " + date;
+
+ const status = document.createElement("p");
+ status.textContent = "Estati: AN ATANT";
+ status.style.color = "#d99b00";
+
+ deposit.append(
+  title,
+  amountText,
+  methodText,
+  referenceText,
+  dateText,
+  status
+ );
+
+ document.getElementById("depositMessage").prepend(deposit);
+
+ // Ajoute demann nan istorik jeneral
+
+ const history =
+ document.getElementById("transactionHistory");
+
+ const empty = history.querySelector(".small");
+
+ if(empty && history.children.length === 1){
+  history.innerHTML = "";
+ }
+
+ const historyItem = document.createElement("p");
+
+ historyItem.textContent =
+ "💰 Demann depo — " +
+ amount + " " + currency +
+ " — " + method +
+ " — AN ATANT — " + date;
+
+ history.prepend(historyItem);
+
+ alert(
+  "Demann depo ou a anrejistre nan demonstrasyon an!\n\n"+
+  "Montan: "+amount+" "+currency+
+  "\nMetòd: "+method+
+  "\nEstati: AN ATANT"
+ );
+
+ document.getElementById("depositAmount").value = "";
+ document.getElementById("depositMethod").value = "";
+ document.getElementById("depositReference").value = "";
+
+}
   <h3>👤 Kont kliyan</h3>
 
   <input type="text" id="fullname"
