@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+tu<!DOCTYPE html>
 <html lang="ht">
 <head>
 <meta charset="UTF-8">
@@ -385,32 +385,65 @@ footer{
 
 </section>
 
-
 <!-- DEPO -->
 <section id="depositPage" class="hidden">
 
- <h2>＋ Depo</h2>
+ <h2>💰 Fè yon depo</h2>
 
  <div class="card">
 
-  <h3>Fè yon depo</h3>
+  <h3>Enfòmasyon depo</h3>
+
+  <label>Montan depo a</label>
+  <input type="number" id="depositAmount"
+  placeholder="Antre montan an" min="1">
+
+  <label>Chwazi lajan</label>
+  <select id="depositCurrency">
+   <option value="HTG">HTG - Goud</option>
+   <option value="USD">USD - Dola</option>
+  </select>
+
+  <label>Metòd peman</label>
+  <select id="depositMethod">
+   <option value="">Chwazi metòd peman</option>
+   <option value="MonCash">MonCash</option>
+   <option value="NatCash">NatCash</option>
+   <option value="Transfè bankè">Transfè bankè</option>
+   <option value="Ajan TransfertPlus">Ajan TransfertPlus</option>
+  </select>
+
+  <label>Nimewo referans tranzaksyon</label>
+  <input type="text" id="depositReference"
+  placeholder="Antre referans peman an">
+
+  <button onclick="submitDeposit()">
+   Voye demann depo a
+  </button>
 
   <p class="small">
-   Fonksyon depo a poko aktive.
+   Demann sa a se yon demonstrasyon.
+   Li pa konfime okenn peman reyèl.
   </p>
-
-  <input type="number" placeholder="Antre montan depo a" disabled>
-
-  <button onclick="alert('Fonksyon depo a poko disponib.')">
-   Depo
-  </button>
 
  </div>
 
+ <div class="card">
+
+  <h3>📋 Enfòmasyon sou depo</h3>
+
+  <div id="depositMessage">
+   Pa gen demann depo pou kounye a.
+  </div>
+
+ </div>
+
+ <button onclick="showPage('home')">
+  Retounen nan Akèy
+ </button>
+
 </section>
 
-
-<div class="notice">
  TransfertPlus se yon pwototip demonstrasyon.
  Okenn lajan reyèl pa voye ni resevwa.
 </div>
