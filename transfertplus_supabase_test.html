@@ -3,10 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TransfertPlus — Tès Supabase</title>
+<title>TransfertPlus — Tès koneksyon Supabase</title>
 
 <style>
 *{box-sizing:border-box}
+
 body{
  margin:0;
  padding:22px;
@@ -14,16 +15,33 @@ body{
  background:#f3f5fa;
  color:#14213d;
 }
-main{max-width:520px;margin:24px auto}
+
+main{
+ max-width:520px;
+ margin:24px auto;
+}
+
 .card{
- background:white;
+ background:#fff;
  padding:22px;
  border-radius:18px;
  box-shadow:0 4px 18px #0001;
 }
-h1{color:#101d3a;text-align:center}
-h1 span{color:#d5a52f}
-.muted{color:#68738a;line-height:1.5}
+
+h1{
+ color:#101d3a;
+ text-align:center;
+}
+
+h1 span{
+ color:#d5a52f;
+}
+
+.muted{
+ color:#68738a;
+ line-height:1.5;
+}
+
 button{
  width:100%;
  padding:15px;
@@ -35,137 +53,8 @@ button{
  font-size:16px;
  margin-top:14px;
 }
+
 #result{
  padding:13px;
  border-radius:10px;
- background:#eef2f8;
- white-space:pre-wrap;
- line-height:1.5;
- margin-top:14px;
-}
-.ok{background:#e5f6ec!important;color:#17663a}
-.bad{background:#fdeaea!important;color:#922}
-.notice{
- background:#fff5d9;
- padding:13px;
- border-radius:10px;
- font-size:13px;
- line-height:1.5;
- margin-top:16px;
-}
-</style>
-</head>
-
-<body>
-<main>
-<div class="card">
-
-<h1>Transfert<span>Plus</span></h1>
-
-<h2>Tès koneksyon Supabase</h2>
-
-<p class="muted">
-Paj sa a verifye si navigatè a ka kontakte pwojè
-Supabase TransfertPlus la.
-Li pa kreye kont, li pa li done prive,
-epi li pa fè okenn transfè lajan.
-</p>
-
-<button id="testBtn" onclick="testConnection()">
-Teste koneksyon an
-</button>
-
-<div id="result" aria-live="polite">
-Pare pou teste.
-</div>
-
-<div class="notice">
-<b>Enpòtan:</b> Se kle piblik (publishable) pwojè a
-sèlman ki dwe nan navigatè a.
-Pa janm mete service_role oswa secret key isit la.
-SMS OTP poko aktive.
-</div>
-
-</div>
-</main>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-<script>
-const SUPABASE_URL =
-"https://vgcdkjytstldrlcdnyuv.supabase.co";
-
-const SUPABASE_PUBLISHABLE_KEY =
-"sb_publishable_3j2wnrD-L6tOEzZ09h5_qQ_WQcXqdSP";
-
-async function testConnection(){
-
- const btn=document.getElementById("testBtn");
- const box=document.getElementById("result");
-
- btn.disabled=true;
- btn.textContent="Tès ap fèt...";
- box.className="";
- box.textContent="M ap kontakte Supabase...";
-
- try{
-
-  if(!window.supabase || !window.supabase.createClient){
-   throw new Error("Bibliyotèk Supabase pa chaje.");
-  }
-
-  const client=window.supabase.createClient(
-   SUPABASE_URL,
-   SUPABASE_PUBLISHABLE_KEY
-  );
-
-  const {data,error}=await client.auth.getSession();
-
-  if(error) throw error;
-
-  const response=await fetch(
-   SUPABASE_URL+"/rest/v1/",
-   {
-    method:"GET",
-    headers:{
-     "apikey":SUPABASE_PUBLISHABLE_KEY,
-     "Authorization":"Bearer "+SUPABASE_PUBLISHABLE_KEY
-    }
-   }
-  );
-
-  if(!response.ok){
-   throw new Error(
-    "Supabase reponn ak kòd "+response.status
-   );
-  }
-
-  box.className="ok";
-
-  box.textContent=
-  "REYISI! Navigatè a rive kontakte Supabase.\n\n"+
-  "URL pwojè a reponn nòmalman.\n"+
-  "Sesyon koneksyon: "+
-  (data.session?"Gen yon sesyon aktif.":"Pa gen sesyon aktif.")+
-  "\n\nSa konfime koneksyon ak sèvis la; li poko konfime "+
-  "enskripsyon kliyan oswa sekirite tout aplikasyon an.";
-
- }catch(err){
-
-  box.className="bad";
-  box.textContent=
-  "TÈS LA PA REYISI.\n\n"+
-  (err.message||String(err))+
-  "\n\nVerifye entènèt la, URL pwojè a ak kle piblik la.";
-
- }finally{
-
-  btn.disabled=false;
-  btn.textContent="Teste koneksyon an ankò";
-
- }
-}
-</script>
-
-</body>
-</html>
+ background:#eef
