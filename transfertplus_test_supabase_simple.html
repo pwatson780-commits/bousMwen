@@ -2,115 +2,57 @@
 <html lang="ht">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TransfertPlus</title>
-
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TransfertPlus - Tès Supabase</title>
 <style>
-body {
-  font-family: Arial;
-  background: #f3f5fa;
-  padding: 20px;
-  text-align: center;
-}
-
-.box {
-  background: white;
-  padding: 25px;
-  border-radius: 15px;
-  max-width: 400px;
-  margin: 40px auto;
-}
-
-h1 {
-  color: #101d3a;
-}
-
-button {
-  background: #e6b84b;
-  padding: 15px;
-  border: none;
-  border-radius: 10px;
-  width: 100%;
-  font-size: 16px;
-  font-weight: bold;
-}
-
-#result {
-  margin-top: 20px;
-  padding: 15px;
-  background: #eee;
-  border-radius: 10px;
-  overflow-wrap: anywhere;
-}
+body{font-family:Arial;background:#f2f5fa;padding:25px;color:#14264a}
+.card{background:white;padding:25px;border-radius:15px;max-width:500px;margin:auto}
+button{background:#14264a;color:white;padding:15px;border:0;border-radius:10px;width:100%;font-size:17px}
+#result{margin-top:20px;padding:15px;background:#eef2f8;border-radius:10px;overflow-wrap:anywhere}
 </style>
 </head>
-
 <body>
 
-<div class="box">
+<div class="card">
+<h2>TransfertPlus</h2>
+<p>Tès koneksyon ak Supabase</p>
 
-<h1>TransfertPlus</h1>
+<button onclick="testSupabase()">Teste koneksyon Supabase</button>
 
-<h3>Tès koneksyon Supabase</h3>
-
-<p>Peze bouton an pou teste koneksyon an.</p>
-
-<button onclick="teste()">Teste koneksyon</button>
-
-<div id="result">Pare pou teste.</div>
-
+<div id="result">Peze bouton an pou kòmanse tès la.</div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
+async function testSupabase(){
 
-const URL = "https://vgcdkjytstldrlcdnyuv.supabase.co";
+const result=document.getElementById("result");
+result.innerHTML="N ap teste koneksyon an...";
 
-const KEY = "sb_publishable_3j2wnrD-L6tOEzZ09h5_qQ_WQcXqdSP";
+try{
 
-async function teste() {
+const db=window.supabase.createClient(
+"https://vgcdkjytstldrlcdnyuv.supabase.co",
+"sb_publishable_3j2wnrD-L6tOEzZ09h5_qQ_WQcXqdSP"
+);
 
-  const result = document.getElementById("result");
+const {data,error}=await db
+.from("Clients")
+.select("id")
+.limit(1);
 
-  result.innerText = "Tès ap fèt...";
-
-  try {
-
-    const repons = await fetch(URL + "/auth/v1/health", {
-      method: "GET",
-      headers: {
-        "apikey": KEY
-      }
-    });
-
-    const detay = await repons.text();
-
-    if (repons.ok) {
-
-      result.innerText =
-        "KONEKSYON REYISI!\nSupabase ap reponn nòmalman.";
-
-      result.style.background = "#d8f5df";
-
-    } else {
-
-      result.innerText =
-        "ERÈ: " + repons.status + "\n" + detay;
-
-      result.style.background = "#ffdede";
-
-    }
-
-  } catch (erè) {
-
-    result.innerText =
-      "Pwoblèm koneksyon: " + erè.message;
-
-    result.style.background = "#ffdede";
-
-  }
-
+if(error){
+result.innerHTML="KONEKSYON AN REPONN MEN GEN YON ERÈ:<br>"+error.message;
+}else{
+result.innerHTML="✅ BRAVO! SUPABASE KONEKTE!<br>Tab Clients la aksesib.";
 }
 
+}catch(e){
+result.innerHTML="ERÈ: "+e.message;
+}
+
+}
 </script>
 
 </body>
