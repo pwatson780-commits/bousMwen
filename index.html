@@ -296,11 +296,48 @@ function showAuthScreen(){
  document.getElementById("appShell").style.display="none";
 }
 
-function showAuthenticatedApp(user){
+async function showAuthenticatedApp(user){
  document.getElementById("authScreen").style.display="none";
  document.getElementById("appShell").style.display="block";
+
  loadData();
  showPage("home");
+
+ try{
+  const {data,error}=await authClient
+   .from("Clients")
+   .select("*")
+   .eq("auth_user_id",user.id)
+   .maybeSingle();
+
+  if(error) throw error;
+
+  if(data){
+   document.getElementById("fullname").value=data.full_name||"";
+   document.getElementById("contact").value=data.contact||"";
+
+   appData.customer={
+    id:user.id,
+    name:data.full_name||"",
+    contact:data.contact||"",
+    date_of_birth:data.date_of_birth||"",
+    status:data.status||"ACTIVE"
+   };
+
+   saveData();
+   renderAccount();
+  }else{
+   const meta=user.user_metadata||{};
+
+   document.getElementById("fullname").value=meta.full_name||"";
+   document.getElementById("contact").value=meta.phone||"";
+  }
+
+ }catch(error){
+  console.error("Erè pwofil kliyan:",error.message);
+  document.getElementById("accountStatus").textContent=
+   "Nou pa kapab chaje pwofil kliyan an: "+error.message;
+ }
 }
 
 document.getElementById("signupForm").addEventListener("submit",async e=>{
