@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TransfertPlus V5</title>
+<title>TransfertPlus V6</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f3f5fa;color:#14213d;padding-bottom:85px}
@@ -72,6 +72,7 @@ footer{text-align:center;padding:20px;color:#777;font-size:12px}
  <button class="deposit-btn" onclick="openDeposit()" title="Depo" aria-label="Fè yon depo">+</button>
 </header>
 <main>
+
 <section id="home">
  <h2>Byenveni sou TransfertPlus</h2>
  <div class="balance"><p>Balans bous mwen</p><h1>25,000 HTG</h1><p>100 USD</p><span class="small" style="color:#ddd">Demo sèlman — pa gen lajan reyèl.</span></div>
@@ -107,7 +108,7 @@ footer{text-align:center;padding:20px;color:#777;font-size:12px}
   <h3>3. Verifye transfè a</h3><p>Idantifyan moun k ap resevwa a:</p><strong id="reviewRecipient"></strong>
   <p>Montan:</p><strong id="reviewAmount"></strong>
   <div class="notice" style="margin-top:14px">Verifye nimewo oswa ID a ak moun k ap resevwa lajan an anvan ou kontinye. Vèsyon sa a poko konfime non pwopriyetè kont lan.</div>
-  <button onclick="demoTransfer()">Konfime transfè demonstrasyon</button>
+  <button id="confirmTransferBtn" onclick="demoTransfer()">Konfime transfè demonstrasyon</button>
   <button type="button" style="background:#e9edf5" onclick="editTransfer()">Modifye enfòmasyon yo</button>
   <p class="small">Pa gen OTP reyèl ni lajan reyèl k ap sikile.</p>
  </div>
@@ -125,7 +126,7 @@ footer{text-align:center;padding:20px;color:#777;font-size:12px}
 
 <section id="settings" class="hidden">
  <h2>⚙️ Paramèt</h2><button type="button" onclick="logoutUser()" style="background:#e9edf5">Dekonekte</button>
- <div class="card"><h3>📜 Istorik tranzaksyon</h3><div id="transactionHistory"><p class="small">Pa gen tranzaksyon pou kounye a.</p></div></div>
+ <div class="card"><h3>📜 Istorik tranzaksyon</h3><p id="cloudStatus" class="small" aria-live="polite">Ap konekte ak Supabase...</p><div id="transactionHistory"><p class="small">Pa gen tranzaksyon pou kounye a.</p></div></div>
  <div class="card"><h3>👤 Kont kliyan mwen</h3><div id="accountStatus" class="notice">Ou poko kreye yon pwofil kliyan.</div>
   <label for="fullname">Non konplè</label><input type="text" id="fullname" placeholder="Antre non konplè ou">
   <label for="contact">Nimewo telefòn oswa imèl</label><input type="text" id="contact" placeholder="Antre nimewo oswa imèl ou">
@@ -144,15 +145,16 @@ footer{text-align:center;padding:20px;color:#777;font-size:12px}
 
 <section id="depositPage" class="hidden">
  <h2>💰 Fè yon depo</h2><div class="card"><h3>Enfòmasyon depo</h3>
-  <label for="depositAmount">Montan depo a</label><input type="number" id="depositAmount" placeholder="Antre montan an" min="1">
+  <label for="depositAmount">Montan depo a</label><input type="number" id="depositAmount" placeholder="Antre montan an" min="1" step="0.01">
   <label for="depositCurrency">Chwazi lajan</label><select id="depositCurrency"><option value="HTG">HTG - Goud</option><option value="USD">USD - Dola</option></select>
   <label for="depositMethod">Metòd peman</label><select id="depositMethod"><option value="">Chwazi metòd peman</option><option value="MonCash">MonCash</option><option value="NatCash">NatCash</option><option value="Transfè bankè">Transfè bankè</option><option value="Ajan TransfertPlus">Ajan TransfertPlus</option></select>
   <label for="depositReference">Nimewo referans tranzaksyon</label><input type="text" id="depositReference" placeholder="Antre referans peman an">
-  <button onclick="submitDeposit()">Voye demann depo a</button><p class="small">Demann sa a se yon demonstrasyon. Li pa konfime okenn peman reyèl.</p>
+  <button id="submitDepositBtn" onclick="submitDeposit()">Voye demann depo a</button><p class="small">Demann sa a se yon demonstrasyon. Li pa konfime okenn peman reyèl.</p>
  </div>
  <div class="card"><h3>📋 Enfòmasyon sou depo</h3><div id="depositMessage">Pa gen demann depo pou kounye a.</div></div>
  <button onclick="showPage('home')">Retounen nan Akèy</button>
 </section>
+
 <div class="notice">TransfertPlus se yon pwototip demonstrasyon. Okenn lajan reyèl pa voye ni resevwa.</div>
 </main>
 <nav>
@@ -169,11 +171,12 @@ footer{text-align:center;padding:20px;color:#777;font-size:12px}
 <script>
 "use strict";
 const SUPABASE_URL="https://vgcdkjytstldrlcdnyuv.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY="sb_publishable_3j2wnrD-L6tOEzZ09h5_qQ_WQcXqdSP";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_3j2wnrD-L6tOEzZ09h5_qQ_QWQcXqdSP";
 const authClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
-const STORAGE_KEY="transfertPlusDemoData";
 let scanner=null;
+let currentUser=null;
 let appData={transactions:[],deposits:[],customer:null};
+let loadingCloud=false;
 
 function authMessage(message,success=false){
  const box=document.getElementById("authMessage");
@@ -188,31 +191,40 @@ function switchAuth(mode){
  authMessage(login?"Antre imèl ak modpas ou pou konekte.":"Ranpli enfòmasyon yo pou kreye kont ou.");
 }
 function showAuthScreen(){
+ currentUser=null;
  document.getElementById("authScreen").style.display="flex";
  document.getElementById("appShell").style.display="none";
 }
 async function showAuthenticatedApp(user){
+ if(!user)return;
+ currentUser=user;
  document.getElementById("authScreen").style.display="none";
  document.getElementById("appShell").style.display="block";
- loadData();showPage("home");
+ showPage("home");
+ await loadCustomerProfile(user);
+ await refreshCloudData();
+}
+async function loadCustomerProfile(user){
  try{
   const {data,error}=await authClient.from("Clients").select("*").eq("auth_user_id",user.id).maybeSingle();
   if(error)throw error;
   if(data){
    document.getElementById("fullname").value=data.full_name||"";
    document.getElementById("contact").value=data.contact||"";
-   appData.customer={id:user.id,name:data.full_name||"",contact:data.contact||"",date_of_birth:data.date_of_birth||"",status:data.status||"ACTIVE",createdAt:appData.customer?.createdAt||""};
-   saveData();renderAccount();
+   appData.customer={id:user.id,name:data.full_name||"",contact:data.contact||"",date_of_birth:data.date_of_birth||"",status:data.status||"ACTIVE"};
+   renderAccount();
   }else{
    const meta=user.user_metadata||{};
    document.getElementById("fullname").value=meta.full_name||"";
    document.getElementById("contact").value=meta.phone||"";
+   appData.customer=null;renderAccount();
   }
  }catch(error){
   console.error("Erè pwofil kliyan:",error);
   document.getElementById("accountStatus").textContent="Nou pa kapab chaje pwofil kliyan an: "+error.message;
  }
 }
+
 document.getElementById("signupForm").addEventListener("submit",async e=>{
  e.preventDefault();const btn=document.getElementById("signupBtn");btn.disabled=true;
  try{
@@ -232,6 +244,7 @@ document.getElementById("signupForm").addEventListener("submit",async e=>{
  }catch(err){authMessage("Enskripsyon an pa reyisi: "+(err.message||String(err)));}
  finally{btn.disabled=false;}
 });
+
 document.getElementById("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();const btn=document.getElementById("loginBtn");btn.disabled=true;
  try{
@@ -243,28 +256,56 @@ document.getElementById("loginForm").addEventListener("submit",async e=>{
  }catch(err){authMessage("Koneksyon an pa reyisi: "+(err.message||String(err)));}
  finally{btn.disabled=false;}
 });
+
 async function logoutUser(){
  const {error}=await authClient.auth.signOut();
  if(error){alert("Pa kapab dekonekte: "+error.message);return;}
+ appData={transactions:[],deposits:[],customer:null};
  showAuthScreen();switchAuth("login");
 }
-authClient.auth.getSession().then(({data,error})=>{
- if(error){console.error(error);showAuthScreen();return;}
- if(data.session)showAuthenticatedApp(data.session.user);else showAuthScreen();
+let authEventBusy=false;
+authClient.auth.onAuthStateChange((event,session)=>{
+ if(event==="SIGNED_OUT"){showAuthScreen();return;}
+ if(session&&event==="SIGNED_IN"&&!authEventBusy){
+  authEventBusy=true;
+  setTimeout(async()=>{try{await showAuthenticatedApp(session.user);}finally{authEventBusy=false;}},0);
+ }
 });
-authClient.auth.onAuthStateChange((_event,session)=>{
- if(session)showAuthenticatedApp(session.user);else showAuthScreen();
+authClient.auth.getSession().then(async({data,error})=>{
+ if(error){console.error(error);showAuthScreen();return;}
+ if(data.session)await showAuthenticatedApp(data.session.user);else showAuthScreen();
 });
 
-function loadData(){
- try{const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}");appData={...appData,...saved};}catch(e){console.warn("Done lokal yo pa t kapab chaje.");}
- renderHistory();renderDeposits();renderAccount();
- if(appData.customer){
-  document.getElementById("fullname").value=appData.customer.name||"";
-  document.getElementById("contact").value=appData.customer.contact||"";
- }
+function requireUser(){
+ if(!currentUser)throw new Error("Sesyon ou a fini. Tanpri konekte ankò.");
+ return currentUser;
 }
-function saveData(){localStorage.setItem(STORAGE_KEY,JSON.stringify(appData));}
+
+async function refreshCloudData(){
+ const status=document.getElementById("cloudStatus");
+ if(!currentUser){if(status)status.textContent="Konekte pou wè istorik ou.";return;}
+ if(loadingCloud)return;
+ loadingCloud=true;
+ if(status)status.textContent="Ap chaje done ou yo nan Supabase...";
+ try{
+  const user=requireUser();
+  const [txResult,depResult]=await Promise.all([
+   authClient.from("transactions").select("id,recipient,amount,currency,status,created_at").eq("auth_user_id",user.id).order("created_at",{ascending:false}),
+   authClient.from("deposits").select("id,amount,currency,method,reference,status,created_at").eq("auth_user_id",user.id).order("created_at",{ascending:false})
+  ]);
+  if(txResult.error)throw new Error("Erè istorik transfè: "+txResult.error.message);
+  if(depResult.error)throw new Error("Erè istorik depo: "+depResult.error.message);
+  appData.transactions=(txResult.data||[]).map(t=>({...t,date:t.created_at?new Date(t.created_at).toLocaleString():""}));
+  appData.deposits=(depResult.data||[]).map(d=>({...d,date:d.created_at?new Date(d.created_at).toLocaleString():""}));
+  renderHistory();renderDeposits();
+  if(status)status.textContent="Done yo senkronize ak Supabase avèk siksè.";
+ }catch(error){
+  console.error(error);
+  if(status)status.textContent=error.message+" — verifye RLS ak règleman tab yo.";
+ }
+ finally{loadingCloud=false;}
+}
+
 function showPage(page){
  stopScanner();
  document.querySelectorAll("main > section").forEach(s=>s.classList.add("hidden"));
@@ -272,6 +313,7 @@ function showPage(page){
  target.classList.remove("hidden");
  document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
  const navButton=document.getElementById("nav-"+page);if(navButton)navButton.classList.add("active");
+ if(page==="settings"||page==="depositPage")refreshCloudData();
  window.scrollTo(0,0);
 }
 function openDeposit(){showPage("depositPage");}
@@ -282,15 +324,12 @@ async function registerDemo(){
  const message=document.getElementById("accountMessage");message.textContent="";
  if(!name||!contact){message.textContent="Tanpri antre non konplè ou ak kontak ou.";return;}
  try{
-  const {data:userData,error:userError}=await authClient.auth.getUser();
-  if(userError)throw userError;
-  const user=userData.user;if(!user)throw new Error("Ou dwe konekte anvan ou anrejistre pwofil ou.");
+  const user=requireUser();
   const profile={auth_user_id:user.id,full_name:name,contact:contact,date_of_birth:user.user_metadata?.date_of_birth||null,status:"ACTIVE"};
   const {data,error}=await authClient.from("Clients").upsert(profile,{onConflict:"auth_user_id"}).select().single();
   if(error)throw error;
-  const createdAt=appData.customer?.createdAt||new Date().toLocaleString();
-  appData.customer={id:user.id,name:data.full_name,contact:data.contact,date_of_birth:data.date_of_birth||"",status:data.status||"ACTIVE",createdAt,kycStatus:"PA VERIFYE"};
-  saveData();renderAccount();
+  appData.customer={id:user.id,name:data.full_name,contact:data.contact,date_of_birth:data.date_of_birth||"",status:data.status||"ACTIVE"};
+  renderAccount();
   message.textContent="Pwofil kliyan ou anrejistre avèk siksè nan Supabase!";
  }catch(error){console.error(error);message.textContent="Erè pandan anrejistreman: "+error.message;}
 }
@@ -299,6 +338,7 @@ function renderAccount(){
  if(!appData.customer){box.textContent="Ou poko kreye yon pwofil kliyan.";return;}
  const c=appData.customer;box.textContent="Pwofil kliyan — Non: "+(c.name||"")+" | Kontak: "+(c.contact||"")+" | Estati: "+(c.status||"ACTIVE");
 }
+
 function createMyQR(){
  const contact=(appData.customer?.contact||document.getElementById("contact").value).trim();
  const name=(appData.customer?.name||document.getElementById("fullname").value).trim();
@@ -308,6 +348,7 @@ function createMyQR(){
  new QRCode(document.getElementById("qrcode"),{text:"TRANSFERTPLUS|"+contact,width:200,height:200});
  document.getElementById("qrMessage").textContent="QR Code demonstrasyon pou "+name;
 }
+
 function changeRecipientMethod(){
  const method=document.getElementById("recipientMethod").value;
  const textBox=document.getElementById("recipientTextBox"),qrBox=document.getElementById("transferQrBox");
@@ -319,6 +360,7 @@ function changeRecipientMethod(){
   input.placeholder=method==="id"?"Egzanp: TP-12345678":"Egzanp: +509...";input.value="";stopScanner();
  }
 }
+
 async function startScanner(){
  if(typeof Html5Qrcode==="undefined"){alert("Sistèm eskanè a poko chaje. Verifye koneksyon entènèt ou.");return;}
  try{
@@ -341,9 +383,11 @@ async function startScanner(){
   });
  }catch(error){console.error(error);alert("Kamera a pa disponib. Bay navigatè a pèmisyon kamera epi itilize paj HTTPS.");}
 }
+
 async function stopScanner(){
  if(scanner){const oldScanner=scanner;scanner=null;try{if(oldScanner.isScanning)await oldScanner.stop();oldScanner.clear();}catch(e){}}
 }
+
 function reviewTransfer(){
  const recipient=document.getElementById("recipient").value.trim(),amount=Number(document.getElementById("amount").value),currency=document.getElementById("currency").value;
  if(!recipient||!Number.isFinite(amount)||amount<=0){alert("Tanpri antre nimewo/ID moun k ap resevwa a ak yon montan ki pi gran pase zewo.");return;}
@@ -354,36 +398,74 @@ function reviewTransfer(){
  document.getElementById("transferReview").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function editTransfer(){document.getElementById("transferReview").classList.add("hidden");document.getElementById("recipient").focus();}
-function demoTransfer(){
- const recipient=document.getElementById("recipient").value.trim(),amount=Number(document.getElementById("amount").value),currency=document.getElementById("currency").value;
+
+async function demoTransfer(){
+ const btn=document.getElementById("confirmTransferBtn");
+ const recipient=document.getElementById("recipient").value.trim();
+ const amount=Number(document.getElementById("amount").value);
+ const currency=document.getElementById("currency").value;
  if(!recipient||!Number.isFinite(amount)||amount<=0){alert("Tanpri verifye enfòmasyon transfè yo.");return;}
- appData.transactions.unshift({recipient,amount,currency,status:"DEMO SÈLMAN",date:new Date().toLocaleString()});
- saveData();renderHistory();
- alert("TRANSFÈ DEMONSTRASYON AN ANREJISTRE\n\nDestinatè: "+recipient+"\nMontan: "+amount.toLocaleString()+" "+currency+"\n\nOkenn lajan reyèl pa voye.");
- document.getElementById("recipient").value="";document.getElementById("amount").value="";
- document.getElementById("transferReview").classList.add("hidden");
+ btn.disabled=true;
+ try{
+  const user=requireUser();
+  const row={auth_user_id:user.id,recipient,amount,currency,status:"DEMO SÈLMAN"};
+  const {error}=await authClient.from("transactions").insert(row);
+  if(error)throw error;
+  await refreshCloudData();
+  alert("TRANSFÈ DEMONSTRASYON AN ANREJISTRE NAN SUPABASE\n\nDestinatè: "+recipient+"\nMontan: "+amount.toLocaleString()+" "+currency+"\n\nOkenn lajan reyèl pa voye.");
+  document.getElementById("recipient").value="";document.getElementById("amount").value="";
+  document.getElementById("transferReview").classList.add("hidden");
+ }catch(error){
+  console.error(error);
+  alert("Transfè a pa t anrejistre: "+error.message);
+ }finally{btn.disabled=false;}
 }
+
 function renderHistory(){
  const box=document.getElementById("transactionHistory");if(!box)return;box.innerHTML="";
  if(!appData.transactions.length){box.innerHTML='<p class="small">Pa gen tranzaksyon pou kounye a.</p>';return;}
- appData.transactions.forEach(t=>{const p=document.createElement("p");p.textContent="✅ Transfè demonstrasyon — "+t.recipient+" — "+t.amount+" "+t.currency+" — "+t.date;box.appendChild(p);});
+ appData.transactions.forEach(t=>{
+  const p=document.createElement("p");
+  p.textContent="✅ Transfè demonstrasyon — "+t.recipient+" — "+t.amount+" "+t.currency+" — "+(t.date||"");
+  box.appendChild(p);
+ });
 }
-function submitDeposit(){
+
+async function submitDeposit(){
+ const btn=document.getElementById("submitDepositBtn");
  const amount=Number(document.getElementById("depositAmount").value),currency=document.getElementById("depositCurrency").value;
  const method=document.getElementById("depositMethod").value,reference=document.getElementById("depositReference").value.trim();
  if(!Number.isFinite(amount)||amount<=0||!method||!reference){alert("Tanpri antre yon montan valab, chwazi metòd peman an epi mete referans lan.");return;}
- appData.deposits.unshift({amount,currency,method,reference,status:"AN ATANT",date:new Date().toLocaleString()});
- saveData();renderDeposits();
- document.getElementById("depositAmount").value="";document.getElementById("depositMethod").value="";document.getElementById("depositReference").value="";
- alert("Demann depo demonstrasyon an anrejistre. Li poko valide e li pa ajoute lajan nan balans lan.");
+ btn.disabled=true;
+ try{
+  const user=requireUser();
+  const row={auth_user_id:user.id,amount,currency,method,reference,status:"AN ATANT"};
+  const {error}=await authClient.from("deposits").insert(row);
+  if(error)throw error;
+  await refreshCloudData();
+  document.getElementById("depositAmount").value="";
+  document.getElementById("depositMethod").value="";
+  document.getElementById("depositReference").value="";
+  alert("Demann depo demonstrasyon an anrejistre nan Supabase. Li poko valide e li pa ajoute lajan nan balans lan.");
+ }catch(error){
+  console.error(error);
+  alert("Demann depo a pa t anrejistre: "+error.message);
+ }finally{btn.disabled=false;}
 }
+
 function renderDeposits(){
  const box=document.getElementById("depositMessage");if(!box)return;box.innerHTML="";
  if(!appData.deposits.length){box.textContent="Pa gen demann depo pou kounye a.";return;}
- appData.deposits.forEach(d=>{const p=document.createElement("p");p.textContent="💰 "+d.amount+" "+d.currency+" — "+d.method+" — Referans: "+d.reference+" — "+d.status+" — "+d.date;box.appendChild(p);});
+ appData.deposits.forEach(d=>{
+  const p=document.createElement("p");
+  p.textContent="💰 "+d.amount+" "+d.currency+" — "+d.method+" — Referans: "+d.reference+" — "+d.status+" — "+(d.date||"");
+  box.appendChild(p);
+ });
 }
+
 function updateCardPreview(){document.getElementById("cardPreview").textContent=document.getElementById("cardType").value.toUpperCase();}
 function addDemoCard(){const type=document.getElementById("cardType").value;document.getElementById("cardMessage").textContent="Kat "+type+" la ajoute nan demonstrasyon an!";alert("Demonstrasyon sèlman. Pa gen okenn kat reyèl ki anrejistre.");}
+
 const translations={
  ht:{welcome:"Byenveni sou TransfertPlus",balance:"Balans bous mwen"},
  fr:{welcome:"Bienvenue sur TransfertPlus",balance:"Solde de mon portefeuille"},
