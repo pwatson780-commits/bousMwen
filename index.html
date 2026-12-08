@@ -96,7 +96,8 @@ input[readonly]{background:#eef1f6;color:#5d6678}
  <div class="card">
   <h3>1. Ki moun w ap voye lajan ba li?</h3>
   <label for="recipientMethod">Chwazi fason ou vle idantifye moun k ap resevwa a</label>
-  <select id="recipientMethod" onchange="changeRecipientMethod()">   <option value="phone">📱 Nimewo telefòn</option><option value="id">🪪 ID TransfertPlus (nimewo)</option><option value="qr">📷 Eskane QR Code</option>
+  <select id="recipientMethod" onchange="changeRecipientMethod()">
+   <option value="phone">📱 Nimewo telefòn</option><option value="id">🪪 ID TransfertPlus (nimewo)</option><option value="qr">📷 Eskane QR Code</option>
   </select>
   <div id="recipientTextBox"><label for="recipient" id="recipientLabel">Nimewo telefòn moun k ap resevwa a</label><input type="text" id="recipient" placeholder="Egzanp: +509..." autocomplete="off" oninput="invalidateTransferReview()"><p id="recipientIdHelp" class="small"></p></div>
   <div id="transferQrBox" class="notice hidden">
@@ -196,7 +197,9 @@ input[readonly]{background:#eef1f6;color:#5d6678}
  <button id="nav-settings" onclick="showPage('settings')"><span>⚙️</span>Paramèt</button>
 </nav>
 <footer>© 2026 TransfertPlus — Tout dwa rezève.</footer>
-</div><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://unpkg.com/html5-qrcode"></script>
 <script>
 "use strict";
@@ -292,16 +295,6 @@ async function loadCustomerProfile(user){
   console.error("Erè pwofil kliyan:",error);
   document.getElementById("accountStatus").textContent="Nou pa kapab chaje pwofil kliyan an: "+error.message;
  }
-}    document.getElementById("dobDisplay").value=meta.date_of_birth||"Pa disponib";
-    appData.customer=null;
-   }
-   document.getElementById("emailDisplay").value=user.email||"";
-   renderAccount();
-  }
- }catch(error){
-  console.error("Erè pwofil kliyan:",error);
-  document.getElementById("accountStatus").textContent="Nou pa kapab chaje pwofil kliyan an: "+error.message;
- }
 }
 document.getElementById("signupForm").addEventListener("submit",async e=>{
  e.preventDefault();const btn=document.getElementById("signupBtn");btn.disabled=true;
@@ -374,7 +367,8 @@ document.getElementById("resetPasswordForm").addEventListener("submit",async e=>
 function requireUser(){
  if(!currentUser)throw new Error("Sesyon ou a fini. Tanpri konekte ankò.");
  return currentUser;
- }async function refreshCloudData(){
+}
+async function refreshCloudData(){
  const status=document.getElementById("cloudStatus");
  if(!currentUser){if(status)status.textContent="Konekte pou wè istorik ou.";return;}
  if(loadingCloud)return;
@@ -447,7 +441,8 @@ function createMyQR(){
  document.getElementById("qrcode").innerHTML="";
  new QRCode(document.getElementById("qrcode"),{text:"TRANSFERTPLUS|"+contact,width:200,height:200});
  document.getElementById("qrMessage").textContent="QR Code demonstrasyon pou "+name;
- }function changeRecipientMethod(){
+}
+function changeRecipientMethod(){
  invalidateTransferReview();
  const method=document.getElementById("recipientMethod").value;
  const textBox=document.getElementById("recipientTextBox"),qrBox=document.getElementById("transferQrBox");
@@ -539,20 +534,23 @@ async function reviewTransfer(){
  if(amount>100000000){alert("Montan an twò gwo pou tès demonstrasyon sa a.");return;}
  const btn=document.querySelector('#transfer button[onclick="reviewTransfer()"]');
  if(btn)btn.disabled=true;
+ invalidateTransferReview();
  try{
-  const found=await lookupTransferRecipient(identifier);
-  verifiedRecipient=found;verifiedTransferKey=currentTransferKey();
-  document.getElementById("reviewRecipientName").textContent=found.full_name;
-  document.getElementById("reviewRecipientContact").textContent=found.contact;
-  document.getElementById("reviewRecipientId").textContent=found.id;
+  requireUser();
+  const recipient=await lookupTransferRecipient(identifier);
+  verifiedRecipient=recipient;verifiedTransferKey=currentTransferKey();
+  document.getElementById("reviewRecipientName").textContent=recipient.full_name;
+  document.getElementById("reviewRecipientContact").textContent=recipient.contact;
+  document.getElementById("reviewRecipientId").textContent=String(recipient.id);
   document.getElementById("reviewAmount").textContent=amount.toLocaleString()+" "+currency;
   document.getElementById("transferReview").classList.remove("hidden");
-  document.getElementById("transferMessage").textContent="Verifye non moun k ap resevwa a anvan ou kontinye.";
+  document.getElementById("transferReview").scrollIntoView({behavior:"smooth",block:"start"});
  }catch(error){
-  invalidateTransferReview();
-  document.getElementById("transferMessage").textContent=error.message;
+  console.error(error);alert(error.message);
  }finally{if(btn)btn.disabled=false;}
- }async function demoTransfer(){
+}
+function editTransfer(){invalidateTransferReview();document.getElementById("recipient").focus();}
+async function demoTransfer(){
  const btn=document.getElementById("confirmTransferBtn");
  const identifier=document.getElementById("recipient").value.trim();
  const amount=Number(document.getElementById("amount").value);
@@ -564,6 +562,7 @@ async function reviewTransfer(){
  btn.disabled=true;
  try{
   const user=requireUser();
+  // Reverifye kont lan anvan anrejistreman an pou evite sèvi ak yon ansyen rezilta.
   const recipient=await lookupTransferRecipient(identifier);
   if(String(recipient.id)!==String(verifiedRecipient.id))throw new Error("Destinatè a chanje. Tanpri rekòmanse verifikasyon an.");
   const row={auth_user_id:user.id,recipient:recipient.full_name+" | "+recipient.contact+" | ID "+recipient.id,amount,currency,status:"DEMO SÈLMAN"};
@@ -606,7 +605,8 @@ async function submitDeposit(){
   console.error(error);
   alert("Demann depo a pa t anrejistre: "+error.message);
  }finally{btn.disabled=false;}
- }function renderDeposits(){
+}
+function renderDeposits(){
  const box=document.getElementById("depositMessage");if(!box)return;box.innerHTML="";
  if(!appData.deposits.length){box.textContent="Pa gen demann depo pou kounye a.";return;}
  appData.deposits.forEach(d=>{
@@ -632,7 +632,22 @@ function renderDemoWithdrawals(){
  box.innerHTML="";if(!requests.length){box.textContent="Pa gen demann retrè.";return;}
  requests.forEach(r=>{const p=document.createElement("p");p.textContent="🏧 "+r.amount+" "+r.currency+" — "+r.method+" — "+r.status+" — "+r.created_at;box.appendChild(p);});
 }
- // Tradiksyon koòdone TransfertPlus (HT / FR / EN / ES).
+
+function updateCardPreview(){document.getElementById("cardPreview").textContent=document.getElementById("cardType").value.toUpperCase();}
+function addDemoCard(){const type=document.getElementById("cardType").value;document.getElementById("cardMessage").textContent="Kat "+type+" la ajoute nan demonstrasyon an!";alert("Demonstrasyon sèlman. Pa gen okenn kat reyèl ki anrejistre.");}
+const translations={
+ ht:{welcome:"Byenveni sou TransfertPlus",balance:"Balans bous mwen"},
+ fr:{welcome:"Bienvenue sur TransfertPlus",balance:"Solde de mon portefeuille"},
+ en:{welcome:"Welcome to TransfertPlus",balance:"My wallet balance"},
+ es:{welcome:"Bienvenido a TransfertPlus",balance:"Saldo de mi billetera"}
+};
+function changeLanguage(){
+ const t=translations[document.getElementById("language").value]||translations.ht;
+ document.querySelector("#home h2").textContent=t.welcome;
+ document.querySelector(".balance p").textContent=t.balance;
+}
+
+// Tradiksyon konplè koòdone TransfertPlus (HT / FR / EN / ES).
 const languageRows = [
   ["Kreye kont ou oswa konekte pou antre nan aplikasyon an.", "Créez un compte ou connectez-vous pour accéder à l’application.", "Create an account or sign in to access the app.", "Crea una cuenta o inicia sesión para acceder a la aplicación."],
   ["Konekte", "Se connecter", "Sign in", "Iniciar sesión"],
@@ -710,7 +725,7 @@ const languageRows = [
   ["Nimewo referans tranzaksyon", "Numéro de référence de la transaction", "Transaction reference number", "Número de referencia de la transacción"],
   ["Voye demann depo a", "Envoyer la demande de dépôt", "Submit deposit request", "Enviar solicitud de depósito"],
   ["Demann sa a se yon demonstrasyon. Li pa konfime okenn peman reyèl.", "Cette demande est une démonstration. Elle ne confirme aucun paiement réel.", "This is a demo request. It does not confirm any real payment.", "Esta solicitud es una demostración. No confirma ningún pago real."],
-  ["📋 Enfòmasyon sou depo", "📋 Informations sur le dépôt", "📋 Deposit information", "📋 Información sobre el depósito"],
+  ["📋 Enfòmasyon sou depo", "📋 Informations sur le dépôt", "📋 Deposit information", "📋 Información del depósito"],
   ["Pa gen demann depo pou kounye a.", "Aucune demande de dépôt pour le moment.", "No deposit requests yet.", "No hay solicitudes de depósito por ahora."],
   ["Retounen nan Akèy", "Retour à l’accueil", "Back to Home", "Volver al inicio"],
   ["TransfertPlus se yon pwototip demonstrasyon. Okenn lajan reyèl pa voye ni resevwa.", "TransfertPlus est un prototype de démonstration. Aucun argent réel n’est envoyé ni reçu.", "TransfertPlus is a demo prototype. No real money is sent or received.", "TransfertPlus es un prototipo de demostración. No se envía ni se recibe dinero real."],
