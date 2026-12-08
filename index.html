@@ -203,7 +203,7 @@ input[readonly]{background:#eef1f6;color:#5d6678}
 <script src="https://unpkg.com/html5-qrcode"></script>
 <script>
 "use strict";
-const SUPABASE_URL="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZnY2Rranl0c3RsZHJsY2RueXV2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMjc1MDYsImV4cCI6MjExMTkwMzUwNn0.70NrufmuUMTXxjg8whvUYPzvR56CgNn2mlGGyOmtUOs";
+const SUPABASE_URL="https://vgcdkjytstldrlcdnyuv.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_3j2wnrD-L6tOEzZ09h5_qQ_QWQcXqdSP";
 const authClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 let scanner=null;
@@ -761,6 +761,15 @@ function translatedText(value, language) {
   const trailing = value.match(/\s*$/)?.[0] || "";
   return leading + row[index] + trailing;
 }
+function changeLanguage() {
+  const selector = document.getElementById("language");
+  const language = selector ? selector.value : "ht";
+  document.documentElement.lang = language;
+  document.querySelectorAll("body *").forEach(element => {
+    element.childNodes.forEach(node => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        node.nodeValue = translatedText(node.nodeValue, language);
+      }
     });
     ["placeholder", "title", "aria-label"].forEach(attribute => {
       if (element.hasAttribute(attribute)) {
