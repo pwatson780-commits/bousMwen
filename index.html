@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TransfertPlus V9</title>
+<title>TransfertPlus V10</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f3f5fa;color:#14213d;padding-bottom:85px}
@@ -83,7 +83,7 @@ input[readonly]{background:#eef1f6;color:#5d6678}
 <main>
 <section id="home">
  <h2>Byenveni sou TransfertPlus</h2>
- <div class="balance"><p>Balans bous mwen</p><h1>25,000 HTG</h1><p>100 USD</p><span class="small" style="color:#ddd">Demo sèlman — pa gen lajan reyèl.</span></div>
+ <div class="balance"><p>Balans bous mwen</p><h1 id="walletHTG">Ap chaje HTG...</h1><p id="walletUSD">Ap chaje USD...</p><span class="small" style="color:#ddd">Demo sèlman — pa gen lajan reyèl.</span><button type="button" onclick="refreshWalletBalances()" style="background:#fff;color:#14284f">Rafrechi balans</button><p id="walletStatus" class="small" style="color:#eee" aria-live="polite"></p></div>
  <div class="card"><h3>Sa ou vle fè?</h3><div class="actions">
   <button onclick="showPage('transfer')">💸 Voye lajan</button>
   <button onclick="showPage('withdrawPage')">🏧 Retrè</button>
@@ -169,7 +169,7 @@ input[readonly]{background:#eef1f6;color:#5d6678}
  <div class="card"><h3>Demann retrè demonstrasyon</h3>
   <label for="withdrawAmount">Montan retrè a</label><input type="number" id="withdrawAmount" min="1" step="0.01" placeholder="Antre montan an">
   <label for="withdrawCurrency">Chwazi lajan</label><select id="withdrawCurrency"><option value="HTG">HTG — Goud</option><option value="USD">USD — Dola</option></select>
-  <label for="withdrawMethod">Metòd retrè</label><select id="withdrawMethod"><option value="">Chwazi metòd</option><option value="MonCash">MonCash</option><option value="NatCash">NatCash</option><option value="Ajan TransfertPlus">Ajan TransfertPlus</option></select>
+  <label for="withdrawMethod">Metòd retrè</label><select id="withdrawMethod"><option value="">Chwazi metòd</option><option value="MonCash">MonCash</option><option value="NatCash">NatCash</option><option value="Transfè bankè">Transfè bankè</option><option value="Ajan TransfertPlus">Ajan TransfertPlus</option></select>
   <button type="button" onclick="submitDemoWithdrawal()">Anrejistre demann demonstrasyon</button>
   <p class="small">Sa a se yon tès lokal sèlman. Li pa voye demann bay Supabase, li pa retire lajan nan balans lan, epi okenn retrè reyèl pa fèt.</p>
  </div>
@@ -181,7 +181,7 @@ input[readonly]{background:#eef1f6;color:#5d6678}
  <h2>💰 Fè yon depo</h2><div class="card"><h3>Enfòmasyon depo</h3>
   <label for="depositAmount">Montan depo a</label><input type="number" id="depositAmount" placeholder="Antre montan an" min="1" step="0.01">
   <label for="depositCurrency">Chwazi lajan</label><select id="depositCurrency"><option value="HTG">HTG - Goud</option><option value="USD">USD - Dola</option></select>
-  <label for="depositMethod">Metòd peman</label><select id="depositMethod"><option value="">Chwazi metòd peman</option><option value="MonCash">MonCash</option><option value="NatCash">NatCash</option><option value="Transfè bankè">Transfè bankè</option><option value="Ajan TransfertPlus">Ajan TransfertPlus</option></select>
+  <label for="depositMethod">Metòd peman</label><select id="depositMethod"><option value="">Chwazi metòd peman</option><option value="Visa/Mastercard (demo)">Visa/Mastercard</option><option value="MonCash">MonCash</option><option value="NatCash">NatCash</option><option value="Transfè bankè">Transfè bankè</option><option value="Ajan TransfertPlus">Ajan TransfertPlus</option></select>
   <label for="depositReference">Nimewo referans tranzaksyon</label><input type="text" id="depositReference" placeholder="Antre referans peman an">
   <button id="submitDepositBtn" onclick="submitDeposit()">Voye demann depo a</button><p class="small">Demann sa a se yon demonstrasyon. Li pa konfime okenn peman reyèl.</p>
  </div>
@@ -203,14 +203,9 @@ input[readonly]{background:#eef1f6;color:#5d6678}
 <script src="https://unpkg.com/html5-qrcode"></script>
 <script>
 "use strict";
-const SUPABASE_URL = "https://vgcdkjytstldrlcdnyuv.supabase.co";
-
-const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZnY2Rranl0c3RsZHJsY2RueXV2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMjc1MDYsImV4cCI6MjExMTkwMzUwNn0.70NrufmuUMTXxjg8whvUYPzvR56CgNn2mlGGyOmtUOs";
-
-const authClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_PUBLISHABLE_KEY
-);
+const SUPABASE_URL="https://vgcdkjytstldrlcdnyuv.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_3j2wnrD-L6tOEzZ09h5_qQ_QWQcXqdSP";
+const authClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
 let scanner=null;
 let currentUser=null;
 let appData={transactions:[],deposits:[],customer:null};
@@ -265,6 +260,7 @@ async function showAuthenticatedApp(user){
  showPage("home");
  await loadCustomerProfile(user);
  await refreshCloudData();
+ await refreshWalletBalances();
 }
 async function loadCustomerProfile(user){
  try{
@@ -372,6 +368,25 @@ document.getElementById("resetPasswordForm").addEventListener("submit",async e=>
 function requireUser(){
  if(!currentUser)throw new Error("Sesyon ou a fini. Tanpri konekte ankò.");
  return currentUser;
+}
+async function refreshWalletBalances(){
+ const status=document.getElementById("walletStatus");
+ try{
+  const user=requireUser();
+  const {data:profile,error:profileError}=await authClient.from("Clients").select("id").eq("auth_user_id",user.id).maybeSingle();
+  if(profileError)throw profileError;
+  if(!profile)throw new Error("Pwofil kliyan an pa jwenn.");
+  const {data,error}=await authClient.from("comptes").select("devise,solde,statut").eq("client_id",profile.id);
+  if(error)throw error;
+  const htg=(data||[]).find(x=>x.devise==="HTG"&&x.statut==="ACTIVE");
+  const usd=(data||[]).find(x=>x.devise==="USD"&&x.statut==="ACTIVE");
+  document.getElementById("walletHTG").textContent=(htg?Number(htg.solde).toLocaleString():"0")+" HTG";
+  document.getElementById("walletUSD").textContent=(usd?Number(usd.solde).toLocaleString():"0")+" USD";
+  if(status)status.textContent="Balans demonstrasyon senkronize.";
+ }catch(error){
+  console.error(error);
+  if(status)status.textContent="Balans pa kapab chaje: "+error.message;
+ }
 }
 async function refreshCloudData(){
  const status=document.getElementById("cloudStatus");
@@ -566,21 +581,26 @@ async function demoTransfer(){
  }
  btn.disabled=true;
  try{
-  const user=requireUser();
-  // Reverifye kont lan anvan anrejistreman an pou evite sèvi ak yon ansyen rezilta.
+  requireUser();
   const recipient=await lookupTransferRecipient(identifier);
   if(String(recipient.id)!==String(verifiedRecipient.id))throw new Error("Destinatè a chanje. Tanpri rekòmanse verifikasyon an.");
-  const row={auth_user_id:user.id,recipient:recipient.full_name+" | "+recipient.contact+" | ID "+recipient.id,amount,currency,status:"DEMO SÈLMAN"};
-  const {error}=await authClient.from("transactions").insert(row);
+  // RPC a fè debi, kredi ak anrejistreman an ansanm nan Supabase.
+  const reference="TP-DEMO-"+crypto.randomUUID();
+  const {data,error}=await authClient.rpc("transfer_demo_wallet",{
+   p_receiver_client_id:Number(recipient.id),p_amount:amount,p_currency:currency,p_reference:reference
+  });
   if(error)throw error;
+  if(!data||data.success!==true)throw new Error(data?.message||"Supabase pa konfime transfè demonstrasyon an.");
   await refreshCloudData();
-  alert("TRANSFÈ DEMONSTRASYON AN ANREJISTRE NAN SUPABASE\n\nDestinatè: "+recipient.full_name+"\nKontak: "+recipient.contact+"\nMontan: "+amount.toLocaleString()+" "+currency+"\n\nOkenn lajan reyèl pa voye.");
+  await refreshWalletBalances();
+  alert("TRANSFÈ DEMONSTRASYON REYISI\n\nDestinatè: "+recipient.full_name+"\nMontan: "+amount.toLocaleString()+" "+currency+"\nReferans: "+reference+"\n\nBalans demonstrasyon yo mete ajou. Okenn lajan reyèl pa deplase.");
   document.getElementById("recipient").value="";document.getElementById("amount").value="";
   invalidateTransferReview();
  }catch(error){
-  console.error(error);alert("Transfè a pa t anrejistre: "+error.message);
+  console.error(error);alert("Transfè demonstrasyon an pa fèt: "+error.message);
  }finally{btn.disabled=false;}
 }
+
 function renderHistory(){
  const box=document.getElementById("transactionHistory");if(!box)return;box.innerHTML="";
  if(!appData.transactions.length){box.innerHTML='<p class="small">Pa gen tranzaksyon pou kounye a.</p>';return;}
@@ -750,7 +770,8 @@ const languageRows = [
   ["🏧 Fè yon retrè", "🏧 Effectuer un retrait", "🏧 Make a withdrawal", "🏧 Realizar un retiro"],
   ["Demann retrè demonstrasyon", "Demande de retrait de démonstration", "Demo withdrawal request", "Solicitud de retiro de demostración"],
   ["Anrejistre demann demonstrasyon", "Enregistrer la demande de démonstration", "Save demo request", "Guardar solicitud de demostración"],
-  ["Retounen nan Akèy", "Retour à l’accueil", "Back to Home", "Volver al inicio"]
+  ["Retounen nan Akèy", "Retour à l’accueil", "Back to Home", "Volver al inicio"],
+  ["Visa/Mastercard", "Visa/Mastercard", "Visa/Mastercard", "Visa/Mastercard"]
 ];
 const languageMap = new Map(languageRows.map(row => [row[0], row]));
 function translatedText(value, language) {
