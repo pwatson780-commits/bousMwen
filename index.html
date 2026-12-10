@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TransfertPlus V10</title>
+<title>TransfertPlus V13 ADMIN AGENTS</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f3f5fa;color:#14213d;padding-bottom:85px}
@@ -28,6 +28,26 @@ nav button{background:none;margin:0;padding:7px 2px;width:25%;color:#777;font-si
 nav button.active{color:#14284f;font-weight:bold}
 nav span{display:block;font-size:21px;margin-bottom:4px}
 footer{text-align:center;padding:20px;color:#777;font-size:12px}
+.admin-shell,.agent-shell{display:none;min-height:100vh;background:#f3f5fa}
+.admin-header{background:#101d3a;color:#fff;padding:22px;border-radius:0 0 22px 22px}
+.admin-header h1{margin:0}.admin-header span{color:#e6b84b}
+.admin-main{max-width:650px;margin:auto;padding:18px}
+.admin-status{padding:14px;border-radius:12px;background:#e4f7e9;line-height:1.5}
+.admin-item{padding:12px 0;border-bottom:1px solid #edf0f5}
+.admin-agent-row{padding:14px 0;border-bottom:1px solid #e8ecf3;line-height:1.55}
+.admin-agent-row:last-child{border-bottom:0}
+.admin-agent-meta{font-size:13px;color:#657087}
+.admin-agent-actions{display:flex;gap:10px;margin-top:10px}
+.admin-agent-actions button{flex:1;margin-top:0}
+.admin-agent-actions .reject{background:#f3dede;color:#842b2b}
+.admin-count{display:inline-block;background:#e9edf5;border-radius:20px;padding:5px 10px;font-size:12px;margin-left:6px}
+.agent-header{background:#101d3a;color:#fff;padding:22px;border-radius:0 0 22px 22px}
+.agent-header h1{margin:0}.agent-header span{color:#e6b84b}
+.agent-main{max-width:600px;margin:auto;padding:18px}
+.agent-status{padding:14px;border-radius:12px;background:#fff5d9;line-height:1.5}
+.agent-stat{font-size:13px;color:#657087;margin:7px 0}
+.agent-row{padding:12px 0;border-bottom:1px solid #edf0f5}
+.agent-row:last-child{border-bottom:0}
 .auth-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:#f3f5fa}
 .auth-card{width:100%;max-width:480px;background:#fff;padding:24px;border-radius:18px;box-shadow:0 4px 18px #00000012}
 .auth-card h1{color:#101d3a;margin-top:0}
@@ -73,6 +93,40 @@ input[readonly]{background:#eef1f6;color:#5d6678}
   <div id="authMessage" role="status" aria-live="polite">Konekte ak imèl ak modpas ou.</div>
   <p class="small">Premye vèsyon: verifikasyon pa imèl. SMS OTP ak KYC avanse poko aktive. Pa gen transfè lajan reyèl nan pwototip sa a.</p>
  </div>
+</section>
+
+<section id="adminShell" class="admin-shell">
+ <header class="admin-header"><div><h1>Transfert<span>Plus</span> — Administrasyon</h1><p>Espas administratè a</p></div></header>
+ <main class="admin-main">
+  <div class="card"><h2>Byenveni nan espas ADMIN</h2><div id="adminAccessStatus" class="admin-status" role="status">Aksè administratè verifye.</div><p id="adminIdentity" class="small"></p></div>
+  <div class="card"><h3>Jesyon ajan <span id="adminAgentCount" class="admin-count">0 ajan</span></h3>
+   <p class="small">Lis ajan yo soti nan fonksyon sekirize Supabase. Pou ajan ki PENDING, administratè a kapab valide oswa refize demann lan.</p>
+   <button type="button" id="refreshAdminAgentsBtn" onclick="loadAdminAgents()">🔄 Rafrechi lis ajan yo</button>
+   <div id="adminAgentsStatus" class="admin-status" role="status" style="margin-top:12px">Peze bouton an pou chaje lis ajan yo.</div>
+   <div id="adminAgentsList" aria-live="polite"></div>
+  </div>
+  <div class="card"><h3>Kontwòl TransfertPlus</h3>
+   <div class="admin-item"><strong>Jesyon ajan</strong><p class="small">Validasyon ak refi ajan PENDING fèt atravè fonksyon sekirize Supabase. Ajan ki ACTIVE ka antre nan espas ajan an.</p></div>
+   <div class="admin-item"><strong>Demann depo ak retrè</strong><p class="small">Pwochen etap: revizyon ak apwobasyon atravè fonksyon sekirize.</p></div>
+   <div class="admin-item"><strong>Finans &amp; Benefis</strong><p class="small">Pwochen etap: rapò sou revni, depans, komisyon ak benefis nèt ki konfime.</p></div>
+  </div>
+  <div class="notice">Espas ADMIN sa a se yon tès. Li poko apwouve ajan, depo, retrè, ni modifye balans. Pa gen lajan reyèl.</div>
+  <button type="button" onclick="logoutUser()" style="background:#e9edf5">Dekonekte</button>
+ </main>
+ <footer>© 2026 TransfertPlus — Tout dwa rezève.</footer>
+</section>
+
+<section id="agentShell" class="agent-shell">
+ <header class="agent-header"><div><h1>Transfert<span>Plus</span> — Ajan</h1><p>Espas pwofesyonèl ajan an</p></div></header>
+ <main class="agent-main">
+  <div class="card"><h2 id="agentWelcome">Kont Ajan</h2><p class="agent-stat">Kòd ajan: <strong id="agentCodeDisplay">—</strong></p><p class="agent-stat">Non: <strong id="agentNameDisplay">—</strong></p><p class="agent-stat">Telefòn: <strong id="agentPhoneDisplay">—</strong></p><p class="agent-stat">Komisyon: <strong id="agentCommissionDisplay">—</strong></p><p class="agent-stat">Disponibilite: <strong id="agentAvailabilityDisplay">—</strong></p>
+   <div id="agentAccessStatus" class="agent-status" role="status">Ap verifye aksè ajan an...</div>
+  </div>
+  <div id="agentOperationsCard" class="card hidden"><h3>📋 Istwa operasyon mwen</h3><div id="agentOperationsList">Ap chaje operasyon yo...</div></div>
+  <div class="notice">Espas sa a se yon pwototip. Pa gen lajan reyèl k ap sikile. Ajan an pa kapab apwouve depo oswa modifye balans kliyan.</div>
+  <button type="button" onclick="logoutUser()" style="background:#e9edf5">Dekonekte</button>
+ </main>
+ <footer>© 2026 TransfertPlus — Tout dwa rezève.</footer>
 </section>
 
 <div id="appShell">
@@ -214,6 +268,8 @@ let passwordRecoveryMode=false;
 let authEventBusy=false;
 let verifiedRecipient=null;
 let verifiedTransferKey="";
+let verifiedTransferReference="";
+let verifiedTransferStorageKey="";
 
 function authMessage(message,success=false){
  const box=document.getElementById("authMessage");
@@ -233,6 +289,10 @@ function showAuthScreen(){
  currentUser=null;
  document.getElementById("authScreen").style.display="flex";
  document.getElementById("appShell").style.display="none";
+ const agentShell=document.getElementById("agentShell");
+ if(agentShell)agentShell.style.display="none";
+ const adminShell=document.getElementById("adminShell");
+ if(adminShell)adminShell.style.display="none";
 }
 function showPasswordRecoveryForm(){
  passwordRecoveryMode=true;
@@ -256,11 +316,170 @@ async function showAuthenticatedApp(user){
  if(!user)return;
  currentUser=user;
  document.getElementById("authScreen").style.display="none";
+ document.getElementById("appShell").style.display="none";
+ document.getElementById("agentShell").style.display="none";
+ document.getElementById("adminShell").style.display="none";
+ // Verify administrator role first. The database function is the authority, not client-side data.
+ try{
+  const {data:isAdmin,error:adminError}=await authClient.rpc("is_admin");
+  if(adminError)throw adminError;
+  if(isAdmin===true){
+   document.getElementById("adminShell").style.display="block";
+   document.getElementById("adminIdentity").textContent="Kont konekte: "+(user.email||"Imèl pa disponib")+" · Wòl: ADMIN";
+   await loadAdminAgents();
+   return;
+  }
+ }catch(error){
+  console.error("Verifikasyon administratè a echwe:",error);
+  showAuthScreen();
+  authMessage("Nou pa kapab verifye wòl administratè a an sekirite. Tanpri eseye ankò. Detay: "+error.message);
+  return;
+ }
+ // Verify whether this authenticated account belongs to an agent before loading the customer area.
+ try{
+  const {data:agent,error:agentError}=await authClient.from("agents").select("id,agent_code,full_name,phone,status,is_available,commission_rate").eq("auth_user_id",user.id).maybeSingle();
+  if(agentError)throw agentError;
+  if(agent){await showAgentSpace(agent);return;}
+ }catch(error){
+  console.error("Verifikasyon ajan an echwe:",error);
+  showAuthScreen();
+  authMessage("Nou pa kapab verifye kalite kont lan an sekirite. Tanpri eseye ankò. Detay: "+error.message);
+  return;
+ }
  document.getElementById("appShell").style.display="block";
  showPage("home");
  await loadCustomerProfile(user);
  await refreshCloudData();
  await refreshWalletBalances();
+}
+async function loadAdminAgents(){
+ const statusBox=document.getElementById("adminAgentsStatus");
+ const listBox=document.getElementById("adminAgentsList");
+ const countBox=document.getElementById("adminAgentCount");
+ const button=document.getElementById("refreshAdminAgentsBtn");
+ if(!statusBox||!listBox)return;
+ statusBox.textContent="Ap chaje lis ajan yo...";
+ listBox.replaceChildren();
+ if(button)button.disabled=true;
+ try{
+  const {data,error}=await authClient.rpc("admin_list_agents");
+  if(error)throw error;
+  const agents=Array.isArray(data)?data:[];
+  countBox.textContent=agents.length+ (agents.length===1?" ajan":" ajan");
+  if(!agents.length){statusBox.textContent="Pa gen ajan ki anrejistre pou kounye a.";return;}
+  statusBox.textContent="Lis ajan yo chaje avèk siksè.";
+  agents.forEach(agent=>{
+   const row=document.createElement("div");row.className="admin-agent-row";
+   const title=document.createElement("strong");
+   title.textContent=(agent.full_name||"Non pa disponib")+" — "+(agent.agent_code||"San kòd");
+   const details=document.createElement("div");details.className="admin-agent-meta";
+   details.textContent="Telefòn: "+(agent.phone||"—")+" · Lokalizasyon: "+(agent.service_location||"Pa presize");
+   const state=document.createElement("div");state.className="admin-agent-meta";
+   state.textContent="Estati: "+(agent.status||"PENDING")+" · Disponiblite: "+(agent.is_available?"Disponib":"Pa disponib")+" · Komisyon: "+(Number(agent.commission_rate)||0)+"%";
+   const created=document.createElement("div");created.className="admin-agent-meta";
+   created.textContent="Anrejistre: "+(agent.created_at?new Date(agent.created_at).toLocaleString():"Dat pa disponib");
+   row.append(title,details,state,created);
+
+   // Se sèlman ajan PENDING ki resevwa bouton desizyon.
+   if(String(agent.status||"").toUpperCase()==="PENDING"){
+    const actions=document.createElement("div");
+    actions.className="admin-agent-actions";
+
+    const approve=document.createElement("button");
+    approve.type="button";
+    approve.textContent="✓ Valide ajan an";
+    approve.addEventListener("click",()=>updateAdminAgentStatus(agent.id,"ACTIVE",approve,actions));
+
+    const reject=document.createElement("button");
+    reject.type="button";
+    reject.className="reject";
+    reject.textContent="✕ Refize";
+    reject.addEventListener("click",()=>updateAdminAgentStatus(agent.id,"REJECTED",reject,actions));
+
+    actions.append(approve,reject);
+    row.appendChild(actions);
+   }
+
+   listBox.appendChild(row);
+  });
+ }catch(error){
+  console.error("Chajman lis ajan an echwe:",error);
+  statusBox.textContent="Nou pa kapab chaje lis ajan yo. Verifye koneksyon an oswa dwa fonksyon admin_list_agents la. Detay: "+(error.message||String(error));
+  countBox.textContent="— ajan";
+ }finally{if(button)button.disabled=false;}
+}
+async function updateAdminAgentStatus(agentId,newStatus,clickedButton,actionsBox){
+ const actionName=newStatus==="ACTIVE"?"valide":"refize";
+ const confirmation=newStatus==="ACTIVE"
+  ?"Èske ou konfime ou vle VALIDE ajan sa a? Apre validasyon, kont li ap kapab antre nan espas ajan an."
+  :"Èske ou konfime ou vle REFIZE demann ajan sa a?";
+ if(!window.confirm(confirmation))return;
+
+ const buttons=actionsBox?actionsBox.querySelectorAll("button"):[];
+ buttons.forEach(button=>button.disabled=true);
+ if(clickedButton)clickedButton.textContent="Ap trete...";
+ const statusBox=document.getElementById("adminAgentsStatus");
+
+ try{
+  const {data,error}=await authClient.rpc("admin_update_agent_status",{
+   p_agent_id:agentId,
+   p_new_status:newStatus
+  });
+  if(error)throw error;
+  const result=Array.isArray(data)?data[0]:data;
+  if(!result||String(result.new_status||"").toUpperCase()!==newStatus){
+   throw new Error("Supabase pa retounen konfimasyon chanjman estati a.");
+  }
+  if(statusBox)statusBox.textContent="Ajan an "+actionName+" avèk siksè. Lis la ap rafrechi...";
+  await loadAdminAgents();
+  alert(newStatus==="ACTIVE"
+   ?"Ajan an valide avèk siksè. Kont li kapab antre nan espas ajan an. Disponiblite li rete dezaktive."
+   :"Demann ajan an refize avèk siksè. Kont li pap gen aksè nan espas ajan an.");
+ }catch(error){
+  console.error("Chanjman estati ajan an echwe:",error);
+  if(statusBox)statusBox.textContent="Nou pa kapab "+actionName+" ajan an: "+(error.message||String(error));
+  buttons.forEach(button=>button.disabled=false);
+  if(clickedButton)clickedButton.textContent=newStatus==="ACTIVE"?"✓ Valide ajan an":"✕ Refize";
+  alert("Aksyon an pa reyisi: "+(error.message||String(error)));
+ }
+}
+
+async function showAgentSpace(agent){
+ document.getElementById("appShell").style.display="none";
+ document.getElementById("agentShell").style.display="block";
+ document.getElementById("agentCodeDisplay").textContent=agent.agent_code||"—";
+ document.getElementById("agentNameDisplay").textContent=agent.full_name||"—";
+ document.getElementById("agentPhoneDisplay").textContent=agent.phone||"—";
+ document.getElementById("agentCommissionDisplay").textContent=(Number(agent.commission_rate)||0)+"%";
+ document.getElementById("agentAvailabilityDisplay").textContent=agent.is_available?"Disponib":"Pa disponib";
+ const status=String(agent.status||"PENDING").toUpperCase();
+ const statusBox=document.getElementById("agentAccessStatus");
+ const operationsCard=document.getElementById("agentOperationsCard");
+ if(status!=="ACTIVE"){
+  statusBox.textContent=status==="PENDING"?"Kont ajan ou anrejistre, men li poko aktive. Tanpri tann administratè a valide li.":"Aksè ajan an pa aktive. Estati kont lan: "+status+". Kontakte administratè a.";
+  operationsCard.classList.add("hidden");
+  return;
+ }
+ statusBox.textContent="Kont ajan ou aktive. Ou kapab konsilte enfòmasyon ak operasyon ki asosye ak kont ou.";
+ operationsCard.classList.remove("hidden");
+ await loadAgentOperations(agent.id);
+}
+async function loadAgentOperations(agentId){
+ const box=document.getElementById("agentOperationsList");
+ box.textContent="Ap chaje operasyon yo...";
+ try{
+  const {data,error}=await authClient.from("agent_operations").select("operation_type,amount,currency,method,status,created_at").eq("agent_id",agentId).order("created_at",{ascending:false}).limit(30);
+  if(error)throw error;
+  box.replaceChildren();
+  if(!data||!data.length){box.textContent="Pa gen operasyon pou kounye a.";return;}
+  data.forEach(op=>{
+   const row=document.createElement("div");row.className="agent-row";
+   const title=document.createElement("strong");title.textContent=(op.operation_type||"OPERASYON")+" — "+Number(op.amount).toLocaleString()+" "+(op.currency||"");
+   const detail=document.createElement("p");detail.className="agent-stat";detail.textContent=(op.method||"Metòd pa presize")+" · "+(op.status||"Estati pa presize");
+   const date=document.createElement("p");date.className="agent-stat";date.textContent=op.created_at?new Date(op.created_at).toLocaleString():"Dat pa disponib";
+   row.append(title,detail,date);box.append(row);
+  });
+ }catch(error){console.error(error);box.textContent="Nou pa kapab chaje operasyon yo: "+error.message;}
 }
 async function loadCustomerProfile(user){
  try{
@@ -331,6 +550,8 @@ async function logoutUser(){
  const {error}=await authClient.auth.signOut();
  if(error){alert("Pa kapab dekonekte: "+error.message);return;}
  appData={transactions:[],deposits:[],customer:null};
+ document.getElementById("agentShell").style.display="none";
+ document.getElementById("adminShell").style.display="none";
  showAuthScreen();switchAuth("login");
 }
 authClient.auth.onAuthStateChange((event,session)=>{
@@ -528,11 +749,24 @@ async function scanQrImage(input,messageId){
  }finally{input.value="";}
 }
 function invalidateTransferReview(){
- verifiedRecipient=null;verifiedTransferKey="";
+ verifiedRecipient=null;verifiedTransferKey="";verifiedTransferReference="";verifiedTransferStorageKey="";
  const review=document.getElementById("transferReview");if(review)review.classList.add("hidden");
 }
 function currentTransferKey(){
  return [document.getElementById("recipientMethod").value,document.getElementById("recipient").value.trim(),document.getElementById("amount").value,document.getElementById("currency").value].join("|");
+}
+function pendingTransferStorageKey(userId,transferKey){
+ return "transfertPlusPendingTransfer:"+userId+":"+encodeURIComponent(transferKey);
+}
+function getOrCreatePendingTransferReference(userId,transferKey){
+ const storageKey=pendingTransferStorageKey(userId,transferKey);
+ let reference=localStorage.getItem(storageKey);
+ if(!reference){
+  if(!crypto||typeof crypto.randomUUID!=="function")throw new Error("Navigatè a pa kapab kreye yon referans sekirize. Mete Chrome ajou epi eseye ankò.");
+  reference="TP-DEMO-"+crypto.randomUUID();
+  localStorage.setItem(storageKey,reference);
+ }
+ return {reference,storageKey};
 }
 async function lookupTransferRecipient(identifier){
  const {data,error}=await authClient.rpc("lookup_transfer_recipient",{p_identifier:identifier});
@@ -558,7 +792,13 @@ async function reviewTransfer(){
  try{
   requireUser();
   const recipient=await lookupTransferRecipient(identifier);
-  verifiedRecipient=recipient;verifiedTransferKey=currentTransferKey();
+  const transferKey=currentTransferKey();
+  // Kle idempotans lan baze sou ID kliyan an, montan an ak deviz la,
+  // konsa menm destinatè a pa jwenn yon lòt referans si metòd rechèch la chanje.
+  const idempotencyKey=[recipient.id,amount,currency].join("|");
+  const pending=getOrCreatePendingTransferReference(currentUser.id,idempotencyKey);
+  verifiedRecipient=recipient;verifiedTransferKey=transferKey;
+  verifiedTransferReference=pending.reference;verifiedTransferStorageKey=pending.storageKey;
   document.getElementById("reviewRecipientName").textContent=recipient.full_name;
   document.getElementById("reviewRecipientContact").textContent=recipient.contact;
   document.getElementById("reviewRecipientId").textContent=String(recipient.id);
@@ -584,8 +824,10 @@ async function demoTransfer(){
   requireUser();
   const recipient=await lookupTransferRecipient(identifier);
   if(String(recipient.id)!==String(verifiedRecipient.id))throw new Error("Destinatè a chanje. Tanpri rekòmanse verifikasyon an.");
-  // RPC a fè debi, kredi ak anrejistreman an ansanm nan Supabase.
-  const reference="TP-DEMO-"+crypto.randomUUID();
+  if(!verifiedTransferReference)throw new Error("Referans transfè a pa disponib. Verifye destinatè a ankò.");
+  // Menm referans lan rete anrejistre si koneksyon an koupe pandan RPC a.
+  // UNIQUE(reference) nan Supabase anpeche yon dezyèm debi ak menm referans lan.
+  const reference=verifiedTransferReference;
   const {data,error}=await authClient.rpc("transfer_demo_wallet",{
    p_receiver_client_id:Number(recipient.id),p_amount:amount,p_currency:currency,p_reference:reference
   });
@@ -594,10 +836,17 @@ async function demoTransfer(){
   await refreshCloudData();
   await refreshWalletBalances();
   alert("TRANSFÈ DEMONSTRASYON REYISI\n\nDestinatè: "+recipient.full_name+"\nMontan: "+amount.toLocaleString()+" "+currency+"\nReferans: "+reference+"\n\nBalans demonstrasyon yo mete ajou. Okenn lajan reyèl pa deplase.");
+  localStorage.removeItem(verifiedTransferStorageKey);
   document.getElementById("recipient").value="";document.getElementById("amount").value="";
   invalidateTransferReview();
  }catch(error){
-  console.error(error);alert("Transfè demonstrasyon an pa fèt: "+error.message);
+  console.error(error);
+  const detail=String(error.message||error);
+  if(detail.includes("wallet_transfers_reference_key")||detail.toLowerCase().includes("duplicate key")){
+   alert("Supabase jwenn referans sa a deja. Pa eseye voye ak yon nouvo referans. Peze Rafrechi balans epi verifye istorik la anvan ou rekòmanse.");
+  }else{
+   alert("Transfè demonstrasyon an pa fèt: "+detail+"\n\nReferans lan konsève pou evite yon dezyèm debi si ou eseye ankò.");
+  }
  }finally{btn.disabled=false;}
 }
 
