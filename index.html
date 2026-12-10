@@ -82,6 +82,9 @@ input[readonly]{background:#eef1f6;color:#5d6678}
    <label for="signupPhone">Nimewo telefòn</label><input id="signupPhone" type="tel" placeholder="+509..." required>
    <label for="signupEmail">Imèl</label><input id="signupEmail" type="email" autocomplete="email" required>
    <label for="signupPassword">Modpas (omwen 8 karaktè)</label><input id="signupPassword" type="password" minlength="8" autocomplete="new-password" required>
+   <label for="signupPin">Kreye PIN sekirite (4 chif)</label><input id="signupPin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" placeholder="••••" required>
+   <label for="signupPinConfirm">Konfime PIN sekirite a</label><input id="signupPinConfirm" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" placeholder="••••" required>
+   <p class="small">PIN sa a ap sèvi pou konfime transfè ou yo. Pa pataje li ak pèsonn.</p>
    <button type="submit" id="signupBtn">Kreye kont mwen</button>
   </form>
   <form id="resetPasswordForm" class="hidden">
@@ -312,6 +315,14 @@ async function requestPasswordReset(){
   authMessage("Si imèl la asosye ak yon kont, w ap resevwa yon lyen pou chanje modpas la. Verifye bwat resepsyon ak spam ou.",true);
  }catch(error){authMessage("Nou pa kapab voye lyen an kounye a: "+error.message);}
 }
+async function registerPendingCustomerPin(){
+ const pendingPin=sessionStorage.getItem("tp_pending_signup_pin");
+ if(!pendingPin)return;
+ const {data,error}=await authClient.rpc("create_customer_pin",{p_pin:pendingPin});
+ if(error)throw error;
+ if(data&&data.success===false)throw new Error(data.message||"PIN sekirite a pa t kapab anrejistre.");
+ sessionStorage.removeItem("tp_pending_signup_pin");
+}
 async function showAuthenticatedApp(user){
  if(!user)return;
  currentUser=user;
@@ -346,6 +357,10 @@ async function showAuthenticatedApp(user){
   authMessage("Nou pa kapab verifye kalite kont lan an sekirite. Tanpri eseye ankò. Detay: "+error.message);
   return;
  }
+ // Anrejistre PIN kliyan an apre kont lan fin verifye epi kliyan an konekte.
+ // PIN lan rete tanporèman nan sessionStorage; li pa antre nan metadata Supabase.
+ try{await registerPendingCustomerPin();}
+ catch(pinError){showAuthScreen();authMessage("Kont lan konekte, men PIN sekirite a poko anrejistre: "+pinError.message+". Tanpri rekonekte epi kontakte sipò si pwoblèm nan kontinye.");return;}
  document.getElementById("appShell").style.display="block";
  showPage("home");
  await loadCustomerProfile(user);
@@ -524,14 +539,23 @@ document.getElementById("signupForm").addEventListener("submit",async e=>{
   const phone=document.getElementById("signupPhone").value.trim();
   const email=document.getElementById("signupEmail").value.trim().toLowerCase();
   const password=document.getElementById("signupPassword").value;
+  const pin=document.getElementById("signupPin").value;
+  const pinConfirm=document.getElementById("signupPinConfirm").value;
   if(!name||!phone||!dob)throw new Error("Tanpri ranpli tout enfòmasyon yo.");
+  if(!/^[0-9]{4}$/.test(pin))throw new Error("PIN sekirite a dwe gen egzakteman 4 chif.");
+  if(pin!==pinConfirm)throw new Error("De PIN sekirite yo pa menm.");
   const birth=new Date(dob+"T00:00:00");let age=new Date().getFullYear()-birth.getFullYear();const now=new Date();
   if(now.getMonth()<birth.getMonth()||(now.getMonth()===birth.getMonth()&&now.getDate()<birth.getDate()))age--;
   if(!Number.isFinite(age)||age<18)throw new Error("Antre yon dat nesans valab. Pou tès sa a, kont lan dwe gen omwen 18 an.");
+  // Kenbe PIN lan sèlman tanporèman nan sesyon navigatè a jouk imèl la verifye.
+  // Nou pa mete PIN an nan user_metadata ni nan baz done kòm tèks klè.
+  sessionStorage.setItem("tp_pending_signup_pin",pin);
   const {data,error}=await authClient.auth.signUp({email,password,options:{data:{full_name:name,date_of_birth:dob,phone},emailRedirectTo:window.location.origin+window.location.pathname}});
-  if(error)throw error;
-  if(data.session){await showAuthenticatedApp(data.user);authMessage("Kont kreye avèk siksè.",true);}
-  else{authMessage("Enskripsyon an reyisi! Louvri imèl ou, klike sou Confirm your email, epi retounen sou aplikasyon an pou konekte.",true);}
+  if(error){sessionStorage.removeItem("tp_pending_signup_pin");throw error;}
+  document.getElementById("signupPin").value="";
+  document.getElementById("signupPinConfirm").value="";
+  if(data.session){await showAuthenticatedApp(data.user);authMessage("Kont kreye avèk siksè. PIN sekirite ou anrejistre.",true);}
+  else{authMessage("Enskripsyon an reyisi! PIN ou rete tanporèman nan menm navigatè sa a. Louvri imèl ou, klike sou Confirm your email, epi retounen nan menm navigatè a pou konekte. Apre koneksyon an, aplikasyon an ap anrejistre PIN lan an sekirite.",true);}
  }catch(err){authMessage("Enskripsyon an pa reyisi: "+(err.message||String(err)));}
  finally{btn.disabled=false;}
 });
