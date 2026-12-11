@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TransfertPlus V13 ADMIN AGENTS</title>
+<title>TransfertPlus V19 LIMIT KONT</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f3f5fa;color:#14213d;padding-bottom:85px}
@@ -37,6 +37,9 @@ footer{text-align:center;padding:20px;color:#777;font-size:12px}
 .admin-agent-row{padding:14px 0;border-bottom:1px solid #e8ecf3;line-height:1.55}
 .admin-agent-row:last-child{border-bottom:0}
 .admin-agent-meta{font-size:13px;color:#657087}
+.admin-agent-actions{display:flex;gap:10px;margin-top:10px}
+.admin-agent-actions button{flex:1;margin-top:0}
+.admin-agent-actions .reject{background:#f3dede;color:#842b2b}
 .admin-count{display:inline-block;background:#e9edf5;border-radius:20px;padding:5px 10px;font-size:12px;margin-left:6px}
 .agent-header{background:#101d3a;color:#fff;padding:22px;border-radius:0 0 22px 22px}
 .agent-header h1{margin:0}.agent-header span{color:#e6b84b}
@@ -79,6 +82,9 @@ input[readonly]{background:#eef1f6;color:#5d6678}
    <label for="signupPhone">Nimewo telefòn</label><input id="signupPhone" type="tel" placeholder="+509..." required>
    <label for="signupEmail">Imèl</label><input id="signupEmail" type="email" autocomplete="email" required>
    <label for="signupPassword">Modpas (omwen 8 karaktè)</label><input id="signupPassword" type="password" minlength="8" autocomplete="new-password" required>
+   <label for="signupPin">Kreye PIN sekirite (4 chif)</label><input id="signupPin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" placeholder="••••" required>
+   <label for="signupPinConfirm">Konfime PIN sekirite a</label><input id="signupPinConfirm" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" placeholder="••••" required>
+   <p class="small">PIN sa a ap sèvi pou konfime transfè ou yo. Pa pataje li ak pèsonn.</p>
    <button type="submit" id="signupBtn">Kreye kont mwen</button>
   </form>
   <form id="resetPasswordForm" class="hidden">
@@ -97,13 +103,32 @@ input[readonly]{background:#eef1f6;color:#5d6678}
  <main class="admin-main">
   <div class="card"><h2>Byenveni nan espas ADMIN</h2><div id="adminAccessStatus" class="admin-status" role="status">Aksè administratè verifye.</div><p id="adminIdentity" class="small"></p></div>
   <div class="card"><h3>Jesyon ajan <span id="adminAgentCount" class="admin-count">0 ajan</span></h3>
-   <p class="small">Lis ajan yo soti nan fonksyon sekirize Supabase. Administratè a kapab konsilte enfòmasyon yo sèlman nan vèsyon tès sa a.</p>
+   <p class="small">Lis ajan yo soti nan fonksyon sekirize Supabase. Pou ajan ki PENDING, administratè a kapab valide oswa refize demann lan.</p>
    <button type="button" id="refreshAdminAgentsBtn" onclick="loadAdminAgents()">🔄 Rafrechi lis ajan yo</button>
    <div id="adminAgentsStatus" class="admin-status" role="status" style="margin-top:12px">Peze bouton an pou chaje lis ajan yo.</div>
    <div id="adminAgentsList" aria-live="polite"></div>
   </div>
+  <div class="card"><h3>Demann elajisman kont <span id="adminLimitCount" class="admin-count">0 demann</span></h3>
+   <p class="small">Verifye enfòmasyon kliyan yo ak dokiman yo. Apwobasyon an mete nouvo limit HTG ak USD sou bous kliyan an.</p>
+   <button type="button" id="refreshAdminLimitsBtn" onclick="loadAdminLimitRequests()">🔄 Chaje demann elajisman yo</button>
+   <div id="adminLimitsStatus" class="admin-status" role="status" style="margin-top:12px">Peze bouton an pou chaje demann yo.</div>
+   <div id="adminLimitsList" aria-live="polite"></div>
+  </div>
+  <div class="card" id="adminFeeSettingsCard">
+   <h3>💰 Paramèt frè ak komisyon</h3>
+   <p class="small">Modifye tarif yo san chanje kòd aplikasyon an. Pataje frè transfè a dwe toujou egal 100%.</p>
+   <label for="feeTransferRate">Frè transfè (%)</label><input id="feeTransferRate" type="number" min="0" max="100" step="0.01" inputmode="decimal">
+   <label for="feeCompanyShare">Pati konpayi an (%)</label><input id="feeCompanyShare" type="number" min="0" max="100" step="0.01" inputmode="decimal">
+   <label for="feeAgentShare">Pati ajan an (%)</label><input id="feeAgentShare" type="number" min="0" max="100" step="0.01" inputmode="decimal">
+   <label for="feeWithdrawalRate">Frè retrè (%)</label><input id="feeWithdrawalRate" type="number" min="0" max="100" step="0.01" inputmode="decimal">
+   <label for="feeDepositRate">Frè depo (%)</label><input id="feeDepositRate" type="number" min="0" max="100" step="0.01" inputmode="decimal">
+   <button type="button" id="saveAdminFeeSettingsBtn" onclick="saveAdminFeeSettings()">💾 Sove nouvo tarif yo</button>
+   <button type="button" id="refreshAdminFeeSettingsBtn" onclick="loadAdminFeeSettings()" style="background:#e9edf5">🔄 Rafrechi tarif yo</button>
+   <div id="adminFeeSettingsStatus" class="admin-status" role="status" style="margin-top:12px">Ap chaje paramèt frè yo...</div>
+   <p id="adminFeeSettingsUpdated" class="small"></p>
+  </div>
   <div class="card"><h3>Kontwòl TransfertPlus</h3>
-   <div class="admin-item"><strong>Jesyon ajan</strong><p class="small">Lis ajan yo disponib. Validasyon ajan yo ap vini nan yon etap apa, avèk fonksyon sekirize.</p></div>
+   <div class="admin-item"><strong>Jesyon ajan</strong><p class="small">Validasyon ak refi ajan PENDING fèt atravè fonksyon sekirize Supabase. Ajan ki ACTIVE ka antre nan espas ajan an.</p></div>
    <div class="admin-item"><strong>Demann depo ak retrè</strong><p class="small">Pwochen etap: revizyon ak apwobasyon atravè fonksyon sekirize.</p></div>
    <div class="admin-item"><strong>Finans &amp; Benefis</strong><p class="small">Pwochen etap: rapò sou revni, depans, komisyon ak benefis nèt ki konfime.</p></div>
   </div>
@@ -136,7 +161,7 @@ input[readonly]{background:#eef1f6;color:#5d6678}
  <h2>Byenveni sou TransfertPlus</h2>
  <div class="balance"><p>Balans bous mwen</p><h1 id="walletHTG">Ap chaje HTG...</h1><p id="walletUSD">Ap chaje USD...</p><span class="small" style="color:#ddd">Demo sèlman — pa gen lajan reyèl.</span><button type="button" onclick="refreshWalletBalances()" style="background:#fff;color:#14284f">Rafrechi balans</button><p id="walletStatus" class="small" style="color:#eee" aria-live="polite"></p></div>
  <div class="card"><h3>Sa ou vle fè?</h3><div class="actions">
-  <button onclick="showPage('transfer')">💸 Voye lajan</button>
+  <button onclick="openTransferPage()">💸 Voye lajan</button>
   <button onclick="showPage('withdrawPage')">🏧 Retrè</button>
  </div></div>
  <div class="notice">Byenveni nan TransfertPlus. Jere demonstrasyon tranzaksyon ou yo fasilman.</div>
@@ -170,9 +195,21 @@ input[readonly]{background:#eef1f6;color:#5d6678}
   <h3>3. Verifye transfè a</h3><p>Non moun k ap resevwa a:</p><strong id="reviewRecipientName"></strong><p>Kontak:</p><strong id="reviewRecipientContact"></strong><p>ID kliyan:</p><strong id="reviewRecipientId"></strong>
   <p>Montan:</p><strong id="reviewAmount"></strong>
   <div class="notice" style="margin-top:14px">Verifye non, kontak ak montan an. Transfè sa a rete yon demonstrasyon; li pa voye lajan reyèl.</div>
+  <label for="transferPin">Antre PIN sekirite ou pou konfime (4 chif)</label>
+  <input id="transferPin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" placeholder="••••" aria-describedby="transferPinHelp" required>
+  <p id="transferPinHelp" class="small">PIN lan verifye dirèkteman nan Supabase. Pa pataje li ak pèsonn.</p>
   <button id="confirmTransferBtn" onclick="demoTransfer()">Konfime transfè demonstrasyon</button>
   <button type="button" style="background:#e9edf5" onclick="editTransfer()">Modifye enfòmasyon yo</button>
   <p class="small">Pa gen OTP reyèl ni lajan reyèl k ap sikile.</p>
+ </div>
+ <div id="firstPinModal" class="card hidden" role="dialog" aria-modal="true" aria-labelledby="firstPinTitle" style="border:2px solid #e6b84b">
+  <h3 id="firstPinTitle">🔐 Kreye premye PIN sekirite ou</h3>
+  <p>Kont ou poko gen PIN sekirite. Kreye yon PIN 4 chif pou kontinye ak transfè a.</p>
+  <label for="firstPinInput">Nouvo PIN (4 chif)</label><input id="firstPinInput" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="new-password" placeholder="••••">
+  <label for="firstPinConfirm">Konfime PIN lan</label><input id="firstPinConfirm" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="new-password" placeholder="••••">
+  <button type="button" id="createFirstPinBtn" onclick="createFirstPinFromTransfer()">Kreye PIN mwen</button>
+  <button type="button" style="background:#e9edf5" onclick="cancelFirstPinCreation()">Pita</button>
+  <p id="firstPinMessage" class="small" aria-live="polite"></p>
  </div>
 </section>
 
@@ -191,6 +228,23 @@ input[readonly]{background:#eef1f6;color:#5d6678}
 
 <section id="settings" class="hidden">
  <h2>⚙️ Paramèt</h2><button type="button" onclick="logoutUser()" style="background:#e9edf5">Dekonekte</button>
+ <div class="card"><h3>🏦 Limit kont mwen</h3>
+  <p id="accountLimitsDisplay" class="notice">Ap chaje limit kont ou...</p>
+  <p id="accountLimitRequestStatus" class="small" aria-live="polite"></p>
+  <h4>Demann pou elaji kont lan</h4>
+  <p class="small">Si ou bezwen konsève plis lajan sou bous ou, soumèt enfòmasyon idantite ou ak yon dokiman. Administratè a ap verifye demann lan.</p>
+  <label for="upgradeIdentityType">Kalite pyès idantite</label>
+  <select id="upgradeIdentityType" required><option value="">Chwazi pyès la</option><option value="CIN">Kat idantifikasyon nasyonal (CIN)</option><option value="PASSPORT">Paspò</option><option value="DRIVER_LICENSE">Pèmi kondwi</option><option value="OTHER">Lòt pyès ofisyèl</option></select>
+  <label for="upgradeIdentityNumber">Nimewo pyès idantite</label><input id="upgradeIdentityNumber" type="text" maxlength="80" autocomplete="off">
+  <label for="upgradeAddress">Adrès kote w rete</label><input id="upgradeAddress" type="text" maxlength="250" autocomplete="street-address">
+  <label for="upgradeOccupation">Pwofesyon / Aktivite</label><input id="upgradeOccupation" type="text" maxlength="120">
+  <label for="upgradeReason">Poukisa ou bezwen elaji limit kont lan?</label><textarea id="upgradeReason" maxlength="1000" rows="3" style="width:100%;padding:12px;border:1px solid #d6dce8;border-radius:10px;font:inherit"></textarea>
+  <label for="upgradeHTGLimit">Nouvo limit ou mande pou HTG</label><input id="upgradeHTGLimit" type="number" min="50000.01" step="0.01" placeholder="Egzanp: 100000">
+  <label for="upgradeUSDLimit">Nouvo limit ou mande pou USD</label><input id="upgradeUSDLimit" type="number" min="300.01" step="0.01" placeholder="Egzanp: 1000">
+  <label for="upgradeIdentityFile">Telechaje pyès idantite a (JPG, PNG oswa PDF; 5 MB maksimòm)</label><input id="upgradeIdentityFile" type="file" accept="image/jpeg,image/png,application/pdf">
+  <button type="button" id="submitLimitRequestBtn" onclick="submitAccountLimitRequest()">Soumèt demann elajisman an</button>
+  <p class="small">Dokiman an estoke nan yon espas prive. Se administratè otorize a sèlman ki kapab verifye li. Pa voye modpas oswa PIN ou.</p>
+ </div>
  <div class="card"><h3>📜 Istorik tranzaksyon</h3><p id="cloudStatus" class="small" aria-live="polite">Ap konekte ak Supabase...</p><div id="transactionHistory"><p class="small">Pa gen tranzaksyon pou kounye a.</p></div></div>
  <div class="card"><h3>👤 Kont kliyan mwen</h3><div id="accountStatus" class="notice">Ap chaje pwofil kliyan an...</div>
   <label for="fullname">Non konplè (pa ka modifye)</label><input type="text" id="fullname" readonly>
@@ -243,7 +297,7 @@ input[readonly]{background:#eef1f6;color:#5d6678}
 </main>
 <nav>
  <button class="active" id="nav-home" onclick="showPage('home')"><span>🏠</span>Akèy</button>
- <button id="nav-transfer" onclick="showPage('transfer')"><span>💸</span>Transfè</button>
+ <button id="nav-transfer" onclick="openTransferPage()"><span>💸</span>Transfè</button>
  <button id="nav-qrpage" onclick="showPage('qrpage')"><span>📷</span>QR Code</button>
  <button id="nav-settings" onclick="showPage('settings')"><span>⚙️</span>Paramèt</button>
 </nav>
@@ -265,6 +319,8 @@ let passwordRecoveryMode=false;
 let authEventBusy=false;
 let verifiedRecipient=null;
 let verifiedTransferKey="";
+let verifiedTransferReference="";
+let verifiedTransferStorageKey="";
 
 function authMessage(message,success=false){
  const box=document.getElementById("authMessage");
@@ -307,6 +363,14 @@ async function requestPasswordReset(){
   authMessage("Si imèl la asosye ak yon kont, w ap resevwa yon lyen pou chanje modpas la. Verifye bwat resepsyon ak spam ou.",true);
  }catch(error){authMessage("Nou pa kapab voye lyen an kounye a: "+error.message);}
 }
+async function registerPendingCustomerPin(){
+ const pendingPin=sessionStorage.getItem("tp_pending_signup_pin");
+ if(!pendingPin)return;
+ const {data,error}=await authClient.rpc("create_customer_pin",{p_pin:pendingPin});
+ if(error)throw error;
+ if(data&&data.success===false)throw new Error(data.message||"PIN sekirite a pa t kapab anrejistre.");
+ sessionStorage.removeItem("tp_pending_signup_pin");
+}
 async function showAuthenticatedApp(user){
  if(!user)return;
  currentUser=user;
@@ -322,6 +386,7 @@ async function showAuthenticatedApp(user){
    document.getElementById("adminShell").style.display="block";
    document.getElementById("adminIdentity").textContent="Kont konekte: "+(user.email||"Imèl pa disponib")+" · Wòl: ADMIN";
    await loadAdminAgents();
+   await loadAdminLimitRequests();
    return;
   }
  }catch(error){
@@ -341,12 +406,179 @@ async function showAuthenticatedApp(user){
   authMessage("Nou pa kapab verifye kalite kont lan an sekirite. Tanpri eseye ankò. Detay: "+error.message);
   return;
  }
+ // Anrejistre PIN kliyan an apre kont lan fin verifye epi kliyan an konekte.
+ // PIN lan rete tanporèman nan sessionStorage; li pa antre nan metadata Supabase.
+ try{await registerPendingCustomerPin();}
+ catch(pinError){showAuthScreen();authMessage("Kont lan konekte, men PIN sekirite a poko anrejistre: "+pinError.message+". Tanpri rekonekte epi kontakte sipò si pwoblèm nan kontinye.");return;}
  document.getElementById("appShell").style.display="block";
  showPage("home");
  await loadCustomerProfile(user);
  await refreshCloudData();
  await refreshWalletBalances();
+ await loadAccountLimitInfo();
 }
+async function getCurrentClientId(){
+ const user=requireUser();
+ const {data,error}=await authClient.from("Clients").select("id").eq("auth_user_id",user.id).maybeSingle();
+ if(error)throw error;
+ if(!data)throw new Error("Pwofil kliyan an poko disponib.");
+ return data.id;
+}
+async function loadAccountLimitInfo(){
+ const display=document.getElementById("accountLimitsDisplay");
+ const requestStatus=document.getElementById("accountLimitRequestStatus");
+ if(!display)return;
+ try{
+  const clientId=await getCurrentClientId();
+  const {data:wallets,error}=await authClient.from("comptes").select("devise,solde,limite_solde,statut").eq("client_id",clientId);
+  if(error)throw error;
+  const h=(wallets||[]).find(w=>w.devise==="HTG");
+  const u=(wallets||[]).find(w=>w.devise==="USD");
+  display.textContent="HTG: "+Number(h?.solde||0).toLocaleString()+" / "+Number(h?.limite_solde||50000).toLocaleString()+" HTG · USD: "+Number(u?.solde||0).toLocaleString()+" / "+Number(u?.limite_solde||300).toLocaleString()+" USD. Limit la konsène balans maksimòm ou ka kenbe, li pa limite kantite transfè ou fè.";
+  const {data:requests,error:requestError}=await authClient.from("account_limit_requests").select("status,created_at,admin_note").order("created_at",{ascending:false}).limit(5);
+  if(requestError)throw requestError;
+  if(requestStatus){
+   if((requests||[]).some(r=>r.status==="PENDING"))requestStatus.textContent="Demann elajisman ou an ap tann verifikasyon administratè a.";
+   else if(requests?.length){const latest=requests[0];requestStatus.textContent="Dènye demann: "+latest.status+(latest.admin_note?" — "+latest.admin_note:"");}
+   else requestStatus.textContent="Ou poko soumèt demann elajisman.";
+  }
+ }catch(error){console.error(error);display.textContent="Nou pa kapab chaje limit kont lan: "+error.message;}
+}
+async function submitAccountLimitRequest(){
+ const btn=document.getElementById("submitLimitRequestBtn");
+ const file=document.getElementById("upgradeIdentityFile")?.files?.[0];
+ const identityType=document.getElementById("upgradeIdentityType").value;
+ const identityNumber=document.getElementById("upgradeIdentityNumber").value.trim();
+ const address=document.getElementById("upgradeAddress").value.trim();
+ const occupation=document.getElementById("upgradeOccupation").value.trim();
+ const reason=document.getElementById("upgradeReason").value.trim();
+ const htg=Number(document.getElementById("upgradeHTGLimit").value);
+ const usd=Number(document.getElementById("upgradeUSDLimit").value);
+ if(!identityType||!identityNumber||!address||!occupation||!reason||!file||!Number.isFinite(htg)||!Number.isFinite(usd)){alert("Tanpri ranpli tout chan yo epi mete dokiman idantite a.");return;}
+ if(htg<=50000||usd<=300){alert("Nouvo limit ou mande yo dwe pi wo pase 50,000 HTG ak 300 USD.");return;}
+ if(file.size>5*1024*1024){alert("Dokiman an depase 5 MB.");return;}
+ if(!["image/jpeg","image/png","application/pdf"].includes(file.type)){alert("Dokiman an dwe JPG, PNG oswa PDF.");return;}
+ btn.disabled=true;
+ try{
+  const user=requireUser();const clientId=await getCurrentClientId();
+  const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+  const path=user.id+"/"+Date.now()+"_"+safeName;
+  const {error:uploadError}=await authClient.storage.from("kyc-documents").upload(path,file,{contentType:file.type,upsert:false});
+  if(uploadError)throw uploadError;
+  const {error}=await authClient.from("account_limit_requests").insert({
+   auth_user_id:user.id,client_id:clientId,identity_type:identityType,identity_number:identityNumber,
+   residential_address:address,occupation,reason,requested_htg_limit:htg,requested_usd_limit:usd,document_path:path,status:"PENDING"
+  });
+  if(error){await authClient.storage.from("kyc-documents").remove([path]);throw error;}
+  document.getElementById("upgradeIdentityFile").value="";
+  document.getElementById("upgradeIdentityNumber").value="";
+  document.getElementById("upgradeAddress").value="";
+  document.getElementById("upgradeOccupation").value="";
+  document.getElementById("upgradeReason").value="";
+  document.getElementById("upgradeHTGLimit").value="";
+  document.getElementById("upgradeUSDLimit").value="";
+  alert("Demann elajisman an soumèt. Limit aktyèl ou yo rete menm jan jiskaske administratè a verifye epi apwouve demann lan.");
+  await loadAccountLimitInfo();
+ }catch(error){console.error(error);alert("Nou pa kapab soumèt demann lan: "+error.message);}
+ finally{btn.disabled=false;}
+}
+async function loadAdminFeeSettings(){
+ const status=document.getElementById("adminFeeSettingsStatus");
+ const refresh=document.getElementById("refreshAdminFeeSettingsBtn");
+ if(!status)return;
+ status.textContent="Ap chaje paramèt frè yo...";
+ if(refresh)refresh.disabled=true;
+ try{
+  const {data,error}=await authClient.from("system_fee_settings")
+   .select("transfer_fee_rate,company_transfer_share,agent_transfer_share,withdrawal_fee_rate,deposit_fee_rate,updated_at,updated_by")
+   .eq("id",1).single();
+  if(error)throw error;
+  document.getElementById("feeTransferRate").value=Number(data.transfer_fee_rate).toFixed(2);
+  document.getElementById("feeCompanyShare").value=Number(data.company_transfer_share).toFixed(2);
+  document.getElementById("feeAgentShare").value=Number(data.agent_transfer_share).toFixed(2);
+  document.getElementById("feeWithdrawalRate").value=Number(data.withdrawal_fee_rate).toFixed(2);
+  document.getElementById("feeDepositRate").value=Number(data.deposit_fee_rate).toFixed(2);
+  status.textContent="Paramèt frè yo chaje avèk siksè.";
+  document.getElementById("adminFeeSettingsUpdated").textContent=
+   "Dènye mizajou: "+(data.updated_at?new Date(data.updated_at).toLocaleString():"Pa disponib");
+ }catch(error){
+  console.error("Chajman paramèt frè yo echwe:",error);
+  status.textContent="Nou pa kapab chaje paramèt yo: "+(error.message||String(error));
+ }finally{if(refresh)refresh.disabled=false;}
+}
+async function saveAdminFeeSettings(){
+ const button=document.getElementById("saveAdminFeeSettingsBtn");
+ const status=document.getElementById("adminFeeSettingsStatus");
+ const values={
+  p_transfer_fee_rate:Number(document.getElementById("feeTransferRate").value),
+  p_company_transfer_share:Number(document.getElementById("feeCompanyShare").value),
+  p_agent_transfer_share:Number(document.getElementById("feeAgentShare").value),
+  p_withdrawal_fee_rate:Number(document.getElementById("feeWithdrawalRate").value),
+  p_deposit_fee_rate:Number(document.getElementById("feeDepositRate").value)
+ };
+ const fields=Object.values(values);
+ if(fields.some(value=>!Number.isFinite(value)||value<0||value>100)){
+  status.textContent="Tout pousantaj dwe ant 0% ak 100%.";
+  return;
+ }
+ if(Math.round((values.p_company_transfer_share+values.p_agent_transfer_share)*100)/100!==100){
+  status.textContent="Pati konpayi an ak pati ajan an dwe egal 100%.";
+  return;
+ }
+ if(fields.some(value=>Math.round(value*100)!==value*100)){
+  status.textContent="Sèvi ak 2 chif desimal maksimòm.";
+  return;
+ }
+ if(!window.confirm("Èske ou konfime nouvo tarif ak pataj komisyon sa yo?"))return;
+ button.disabled=true;
+ status.textContent="Ap anrejistre nouvo paramèt yo...";
+ try{
+  const {data,error}=await authClient.rpc("admin_update_fee_settings",values);
+  if(error)throw error;
+  if(!data||data.success!==true)throw new Error(data?.message||"Supabase pa konfime mizajou a.");
+  status.textContent="Nouvo tarif yo anrejistre avèk siksè.";
+  await loadAdminFeeSettings();
+ }catch(error){
+  console.error("Mizajou paramèt frè yo echwe:",error);
+  status.textContent="Mizajou an echwe: "+(error.message||String(error));
+ }finally{button.disabled=false;}
+}
+
+async function loadAdminLimitRequests(){
+ const status=document.getElementById("adminLimitsStatus"),list=document.getElementById("adminLimitsList"),count=document.getElementById("adminLimitCount"),btn=document.getElementById("refreshAdminLimitsBtn");
+ if(!status||!list)return;status.textContent="Ap chaje demann yo...";list.replaceChildren();if(btn)btn.disabled=true;
+ try{
+  const {data,error}=await authClient.rpc("admin_list_account_limit_requests");if(error)throw error;
+  const rows=Array.isArray(data)?data:[];count.textContent=rows.length+" demann";
+  if(!rows.length){status.textContent="Pa gen demann elajisman k ap tann.";return;}
+  status.textContent="Demann elajisman yo chaje.";
+  for(const item of rows){
+   const row=document.createElement("div");row.className="admin-agent-row";
+   const title=document.createElement("strong");title.textContent=(item.full_name||"Kliyan")+" — Demann #"+item.request_id;
+   const details=document.createElement("p");details.className="admin-agent-meta";details.textContent="Kontak: "+(item.contact||"—")+" · Pyès: "+item.identity_type+" · Nimewo: "+item.identity_number;
+   const more=document.createElement("p");more.className="admin-agent-meta";more.textContent="Adrès: "+item.residential_address+" · Aktivite: "+item.occupation+" · Rezon: "+item.reason;
+   const limits=document.createElement("p");limits.className="admin-agent-meta";limits.textContent="Limit mande: "+Number(item.requested_htg_limit).toLocaleString()+" HTG ak "+Number(item.requested_usd_limit).toLocaleString()+" USD · Soumèt: "+new Date(item.created_at).toLocaleString();
+   row.append(title,details,more,limits);
+   if(item.document_path){const {data:signed,error:signedError}=await authClient.storage.from("kyc-documents").createSignedUrl(item.document_path,300);if(!signedError&&signed?.signedUrl){const link=document.createElement("a");link.href=signed.signedUrl;link.target="_blank";link.rel="noopener";link.textContent="📄 Louvri pyès idantite a (lyen 5 minit)";row.appendChild(link);}}
+   const actions=document.createElement("div");actions.className="admin-agent-actions";
+   const approve=document.createElement("button");approve.type="button";approve.textContent="✓ Apwouve limit yo";approve.addEventListener("click",()=>reviewAccountLimitRequest(item.request_id,true,approve,actions));
+   const reject=document.createElement("button");reject.type="button";reject.className="reject";reject.textContent="✕ Refize";reject.addEventListener("click",()=>reviewAccountLimitRequest(item.request_id,false,reject,actions));
+   actions.append(approve,reject);row.appendChild(actions);list.appendChild(row);
+  }
+ }catch(error){console.error(error);status.textContent="Nou pa kapab chaje demann yo: "+error.message;}
+ finally{if(btn)btn.disabled=false;}
+}
+async function reviewAccountLimitRequest(requestId,approve,button,actions){
+ let note="";if(!approve){note=prompt("Ekri rezon refi a:");if(note===null)return;if(!note.trim()){alert("Mete yon rezon pou refi a.");return;}}
+ else if(!confirm("Apwouve limit HTG ak USD kliyan an mande yo?"))return;
+ button.disabled=true;
+ try{
+  const {data,error}=await authClient.rpc("admin_review_account_limit_request",{p_request_id:requestId,p_approve:approve,p_admin_note:note});
+  if(error)throw error;if(data&&data.success===false)throw new Error(data.message||"Aksyon an pa reyisi.");
+  actions.remove();await loadAdminLimitRequests();alert(approve?"Nouvo limit kliyan an aktive.":"Demann elajisman an refize.");
+ }catch(error){console.error(error);alert("Nou pa kapab trete demann lan: "+error.message);button.disabled=false;}
+}
+
 async function loadAdminAgents(){
  const statusBox=document.getElementById("adminAgentsStatus");
  const listBox=document.getElementById("adminAgentsList");
@@ -373,7 +605,29 @@ async function loadAdminAgents(){
    state.textContent="Estati: "+(agent.status||"PENDING")+" · Disponiblite: "+(agent.is_available?"Disponib":"Pa disponib")+" · Komisyon: "+(Number(agent.commission_rate)||0)+"%";
    const created=document.createElement("div");created.className="admin-agent-meta";
    created.textContent="Anrejistre: "+(agent.created_at?new Date(agent.created_at).toLocaleString():"Dat pa disponib");
-   row.append(title,details,state,created);listBox.appendChild(row);
+   row.append(title,details,state,created);
+
+   // Se sèlman ajan PENDING ki resevwa bouton desizyon.
+   if(String(agent.status||"").toUpperCase()==="PENDING"){
+    const actions=document.createElement("div");
+    actions.className="admin-agent-actions";
+
+    const approve=document.createElement("button");
+    approve.type="button";
+    approve.textContent="✓ Valide ajan an";
+    approve.addEventListener("click",()=>updateAdminAgentStatus(agent.id,"ACTIVE",approve,actions));
+
+    const reject=document.createElement("button");
+    reject.type="button";
+    reject.className="reject";
+    reject.textContent="✕ Refize";
+    reject.addEventListener("click",()=>updateAdminAgentStatus(agent.id,"REJECTED",reject,actions));
+
+    actions.append(approve,reject);
+    row.appendChild(actions);
+   }
+
+   listBox.appendChild(row);
   });
  }catch(error){
   console.error("Chajman lis ajan an echwe:",error);
@@ -381,6 +635,42 @@ async function loadAdminAgents(){
   countBox.textContent="— ajan";
  }finally{if(button)button.disabled=false;}
 }
+async function updateAdminAgentStatus(agentId,newStatus,clickedButton,actionsBox){
+ const actionName=newStatus==="ACTIVE"?"valide":"refize";
+ const confirmation=newStatus==="ACTIVE"
+  ?"Èske ou konfime ou vle VALIDE ajan sa a? Apre validasyon, kont li ap kapab antre nan espas ajan an."
+  :"Èske ou konfime ou vle REFIZE demann ajan sa a?";
+ if(!window.confirm(confirmation))return;
+
+ const buttons=actionsBox?actionsBox.querySelectorAll("button"):[];
+ buttons.forEach(button=>button.disabled=true);
+ if(clickedButton)clickedButton.textContent="Ap trete...";
+ const statusBox=document.getElementById("adminAgentsStatus");
+
+ try{
+  const {data,error}=await authClient.rpc("admin_update_agent_status",{
+   p_agent_id:agentId,
+   p_new_status:newStatus
+  });
+  if(error)throw error;
+  const result=Array.isArray(data)?data[0]:data;
+  if(!result||String(result.new_status||"").toUpperCase()!==newStatus){
+   throw new Error("Supabase pa retounen konfimasyon chanjman estati a.");
+  }
+  if(statusBox)statusBox.textContent="Ajan an "+actionName+" avèk siksè. Lis la ap rafrechi...";
+  await loadAdminAgents();
+  alert(newStatus==="ACTIVE"
+   ?"Ajan an valide avèk siksè. Kont li kapab antre nan espas ajan an. Disponiblite li rete dezaktive."
+   :"Demann ajan an refize avèk siksè. Kont li pap gen aksè nan espas ajan an.");
+ }catch(error){
+  console.error("Chanjman estati ajan an echwe:",error);
+  if(statusBox)statusBox.textContent="Nou pa kapab "+actionName+" ajan an: "+(error.message||String(error));
+  buttons.forEach(button=>button.disabled=false);
+  if(clickedButton)clickedButton.textContent=newStatus==="ACTIVE"?"✓ Valide ajan an":"✕ Refize";
+  alert("Aksyon an pa reyisi: "+(error.message||String(error)));
+ }
+}
+
 async function showAgentSpace(agent){
  document.getElementById("appShell").style.display="none";
  document.getElementById("agentShell").style.display="block";
@@ -461,14 +751,23 @@ document.getElementById("signupForm").addEventListener("submit",async e=>{
   const phone=document.getElementById("signupPhone").value.trim();
   const email=document.getElementById("signupEmail").value.trim().toLowerCase();
   const password=document.getElementById("signupPassword").value;
+  const pin=document.getElementById("signupPin").value;
+  const pinConfirm=document.getElementById("signupPinConfirm").value;
   if(!name||!phone||!dob)throw new Error("Tanpri ranpli tout enfòmasyon yo.");
+  if(!/^[0-9]{4}$/.test(pin))throw new Error("PIN sekirite a dwe gen egzakteman 4 chif.");
+  if(pin!==pinConfirm)throw new Error("De PIN sekirite yo pa menm.");
   const birth=new Date(dob+"T00:00:00");let age=new Date().getFullYear()-birth.getFullYear();const now=new Date();
   if(now.getMonth()<birth.getMonth()||(now.getMonth()===birth.getMonth()&&now.getDate()<birth.getDate()))age--;
   if(!Number.isFinite(age)||age<18)throw new Error("Antre yon dat nesans valab. Pou tès sa a, kont lan dwe gen omwen 18 an.");
+  // Kenbe PIN lan sèlman tanporèman nan sesyon navigatè a jouk imèl la verifye.
+  // Nou pa mete PIN an nan user_metadata ni nan baz done kòm tèks klè.
+  sessionStorage.setItem("tp_pending_signup_pin",pin);
   const {data,error}=await authClient.auth.signUp({email,password,options:{data:{full_name:name,date_of_birth:dob,phone},emailRedirectTo:window.location.origin+window.location.pathname}});
-  if(error)throw error;
-  if(data.session){await showAuthenticatedApp(data.user);authMessage("Kont kreye avèk siksè.",true);}
-  else{authMessage("Enskripsyon an reyisi! Louvri imèl ou, klike sou Confirm your email, epi retounen sou aplikasyon an pou konekte.",true);}
+  if(error){sessionStorage.removeItem("tp_pending_signup_pin");throw error;}
+  document.getElementById("signupPin").value="";
+  document.getElementById("signupPinConfirm").value="";
+  if(data.session){await showAuthenticatedApp(data.user);authMessage("Kont kreye avèk siksè. PIN sekirite ou anrejistre.",true);}
+  else{authMessage("Enskripsyon an reyisi! PIN ou rete tanporèman nan menm navigatè sa a. Louvri imèl ou, klike sou Confirm your email, epi retounen nan menm navigatè a pou konekte. Apre koneksyon an, aplikasyon an ap anrejistre PIN lan an sekirite.",true);}
  }catch(err){authMessage("Enskripsyon an pa reyisi: "+(err.message||String(err)));}
  finally{btn.disabled=false;}
 });
@@ -569,6 +868,59 @@ async function refreshCloudData(){
   if(status)status.textContent=error.message+" — verifye RLS ak règleman tab yo.";
  }
  finally{loadingCloud=false;}
+}
+async function openTransferPage(){
+ showPage("transfer");
+ const modal=document.getElementById("firstPinModal");
+ const message=document.getElementById("firstPinMessage");
+ if(modal)modal.classList.add("hidden");
+ try{
+  requireUser();
+  const {data,error}=await authClient.rpc("customer_has_pin");
+  if(error)throw error;
+  const hasPin=(typeof data==="boolean")?data:(data&&typeof data.has_pin==="boolean"?data.has_pin:false);
+  if(!hasPin){
+   document.getElementById("firstPinInput").value="";
+   document.getElementById("firstPinConfirm").value="";
+   if(message)message.textContent="";
+   modal.classList.remove("hidden");
+   modal.scrollIntoView({behavior:"smooth",block:"center"});
+  }
+ }catch(error){
+  console.error("Verifikasyon PIN lan echwe:",error);
+  alert("Nou pa kapab verifye si kont ou gen PIN. Verifye fonksyon customer_has_pin nan Supabase epi eseye ankò. Detay: "+error.message);
+ }
+}
+async function createFirstPinFromTransfer(){
+ const pinInput=document.getElementById("firstPinInput");
+ const confirmInput=document.getElementById("firstPinConfirm");
+ const message=document.getElementById("firstPinMessage");
+ const button=document.getElementById("createFirstPinBtn");
+ const pin=pinInput.value.trim();
+ const confirmation=confirmInput.value.trim();
+ try{
+  requireUser();
+  if(!/^[0-9]{4}$/.test(pin))throw new Error("PIN lan dwe gen egzakteman 4 chif.");
+  if(pin!==confirmation)throw new Error("De PIN yo pa menm.");
+  button.disabled=true;
+  const {data,error}=await authClient.rpc("create_customer_pin",{p_pin:pin});
+  if(error)throw error;
+  if(data&&data.success===false)throw new Error(data.message||"PIN lan pa t kapab kreye.");
+  pinInput.value="";confirmInput.value="";
+  document.getElementById("firstPinModal").classList.add("hidden");
+  alert("PIN sekirite ou kreye avèk siksè. Kounye a ou ka kontinye ak transfè ou.");
+ }catch(error){
+  pinInput.value="";confirmInput.value="";
+  const detail=String(error.message||error);
+  message.textContent=detail.toLowerCase().includes("duplicate")||detail.toLowerCase().includes("unique")||detail.toLowerCase().includes("deja gen")
+   ?"Kont sa a deja gen yon PIN. Fèmen fenèt sa a epi antre PIN ou nan verifikasyon transfè a."
+   :"Kreyasyon PIN lan echwe: "+detail;
+ }finally{button.disabled=false;}
+}
+function cancelFirstPinCreation(){
+ document.getElementById("firstPinModal").classList.add("hidden");
+ document.getElementById("firstPinInput").value="";
+ document.getElementById("firstPinConfirm").value="";
 }
 function showPage(page){
  stopScanner();
@@ -686,11 +1038,25 @@ async function scanQrImage(input,messageId){
  }finally{input.value="";}
 }
 function invalidateTransferReview(){
- verifiedRecipient=null;verifiedTransferKey="";
+ verifiedRecipient=null;verifiedTransferKey="";verifiedTransferReference="";verifiedTransferStorageKey="";
  const review=document.getElementById("transferReview");if(review)review.classList.add("hidden");
+ const pinInput=document.getElementById("transferPin");if(pinInput)pinInput.value="";
 }
 function currentTransferKey(){
  return [document.getElementById("recipientMethod").value,document.getElementById("recipient").value.trim(),document.getElementById("amount").value,document.getElementById("currency").value].join("|");
+}
+function pendingTransferStorageKey(userId,transferKey){
+ return "transfertPlusPendingTransfer:"+userId+":"+encodeURIComponent(transferKey);
+}
+function getOrCreatePendingTransferReference(userId,transferKey){
+ const storageKey=pendingTransferStorageKey(userId,transferKey);
+ let reference=localStorage.getItem(storageKey);
+ if(!reference){
+  if(!crypto||typeof crypto.randomUUID!=="function")throw new Error("Navigatè a pa kapab kreye yon referans sekirize. Mete Chrome ajou epi eseye ankò.");
+  reference="TP-DEMO-"+crypto.randomUUID();
+  localStorage.setItem(storageKey,reference);
+ }
+ return {reference,storageKey};
 }
 async function lookupTransferRecipient(identifier){
  const {data,error}=await authClient.rpc("lookup_transfer_recipient",{p_identifier:identifier});
@@ -716,7 +1082,13 @@ async function reviewTransfer(){
  try{
   requireUser();
   const recipient=await lookupTransferRecipient(identifier);
-  verifiedRecipient=recipient;verifiedTransferKey=currentTransferKey();
+  const transferKey=currentTransferKey();
+  // Kle idempotans lan baze sou ID kliyan an, montan an ak deviz la,
+  // konsa menm destinatè a pa jwenn yon lòt referans si metòd rechèch la chanje.
+  const idempotencyKey=[recipient.id,amount,currency].join("|");
+  const pending=getOrCreatePendingTransferReference(currentUser.id,idempotencyKey);
+  verifiedRecipient=recipient;verifiedTransferKey=transferKey;
+  verifiedTransferReference=pending.reference;verifiedTransferStorageKey=pending.storageKey;
   document.getElementById("reviewRecipientName").textContent=recipient.full_name;
   document.getElementById("reviewRecipientContact").textContent=recipient.contact;
   document.getElementById("reviewRecipientId").textContent=String(recipient.id);
@@ -730,10 +1102,17 @@ async function reviewTransfer(){
 function editTransfer(){invalidateTransferReview();document.getElementById("recipient").focus();}
 async function demoTransfer(){
  const btn=document.getElementById("confirmTransferBtn");
+ const pinInput=document.getElementById("transferPin");
  const identifier=document.getElementById("recipient").value.trim();
  const amount=Number(document.getElementById("amount").value);
  const currency=document.getElementById("currency").value;
+ const pin=pinInput?pinInput.value.trim():"";
  if(!identifier||!Number.isFinite(amount)||amount<=0){alert("Tanpri verifye enfòmasyon transfè yo.");return;}
+ if(!/^[0-9]{4}$/.test(pin)){
+  alert("Antre PIN sekirite ou ki gen egzakteman 4 chif.");
+  if(pinInput)pinInput.focus();
+  return;
+ }
  if(!verifiedRecipient||verifiedTransferKey!==currentTransferKey()){
   alert("Enfòmasyon yo chanje. Tanpri verifye destinatè a ankò.");invalidateTransferReview();return;
  }
@@ -742,20 +1121,40 @@ async function demoTransfer(){
   requireUser();
   const recipient=await lookupTransferRecipient(identifier);
   if(String(recipient.id)!==String(verifiedRecipient.id))throw new Error("Destinatè a chanje. Tanpri rekòmanse verifikasyon an.");
-  // RPC a fè debi, kredi ak anrejistreman an ansanm nan Supabase.
-  const reference="TP-DEMO-"+crypto.randomUUID();
-  const {data,error}=await authClient.rpc("transfer_demo_wallet",{
-   p_receiver_client_id:Number(recipient.id),p_amount:amount,p_currency:currency,p_reference:reference
-  });
+  if(!verifiedTransferReference)throw new Error("Referans transfè a pa disponib. Verifye destinatè a ankò.");
+  // Menm referans lan rete anrejistre si koneksyon an koupe pandan RPC a.
+  // UNIQUE(reference) nan Supabase anpeche yon dezyèm debi ak menm referans lan.
+  const reference=verifiedTransferReference;
+  let result;
+  try{
+   result=await authClient.rpc("transfer_demo_wallet",{
+    p_receiver_client_id:Number(recipient.id),
+    p_amount:amount,
+    p_currency:currency,
+    p_reference:reference,
+    p_pin:pin
+   });
+  }finally{
+   // Pa kenbe PIN lan nan DOM apre tantativ RPC a, kit li reyisi kit li echwe.
+   if(pinInput)pinInput.value="";
+  }
+  const {data,error}=result;
   if(error)throw error;
   if(!data||data.success!==true)throw new Error(data?.message||"Supabase pa konfime transfè demonstrasyon an.");
   await refreshCloudData();
   await refreshWalletBalances();
   alert("TRANSFÈ DEMONSTRASYON REYISI\n\nDestinatè: "+recipient.full_name+"\nMontan: "+amount.toLocaleString()+" "+currency+"\nReferans: "+reference+"\n\nBalans demonstrasyon yo mete ajou. Okenn lajan reyèl pa deplase.");
+  localStorage.removeItem(verifiedTransferStorageKey);
   document.getElementById("recipient").value="";document.getElementById("amount").value="";
   invalidateTransferReview();
  }catch(error){
-  console.error(error);alert("Transfè demonstrasyon an pa fèt: "+error.message);
+  console.error(error);
+  const detail=String(error.message||error);
+  if(detail.includes("wallet_transfers_reference_key")||detail.toLowerCase().includes("duplicate key")){
+   alert("Supabase jwenn referans sa a deja. Pa eseye voye ak yon nouvo referans. Peze Rafrechi balans epi verifye istorik la anvan ou rekòmanse.");
+  }else{
+   alert("Transfè demonstrasyon an pa fèt: "+detail+"\n\nReferans lan konsève pou evite yon dezyèm debi si ou eseye ankò.");
+  }
  }finally{btn.disabled=false;}
 }
 
