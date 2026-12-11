@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TransfertPlus V17 PIN POU ANSYEN KONT</title>
+<title>TransfertPlus V18 PIN NAN TRANSFÈ</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f3f5fa;color:#14213d;padding-bottom:85px}
@@ -142,7 +142,7 @@ input[readonly]{background:#eef1f6;color:#5d6678}
  <h2>Byenveni sou TransfertPlus</h2>
  <div class="balance"><p>Balans bous mwen</p><h1 id="walletHTG">Ap chaje HTG...</h1><p id="walletUSD">Ap chaje USD...</p><span class="small" style="color:#ddd">Demo sèlman — pa gen lajan reyèl.</span><button type="button" onclick="refreshWalletBalances()" style="background:#fff;color:#14284f">Rafrechi balans</button><p id="walletStatus" class="small" style="color:#eee" aria-live="polite"></p></div>
  <div class="card"><h3>Sa ou vle fè?</h3><div class="actions">
-  <button onclick="showPage('transfer')">💸 Voye lajan</button>
+  <button onclick="openTransferPage()">💸 Voye lajan</button>
   <button onclick="showPage('withdrawPage')">🏧 Retrè</button>
  </div></div>
  <div class="notice">Byenveni nan TransfertPlus. Jere demonstrasyon tranzaksyon ou yo fasilman.</div>
@@ -183,6 +183,15 @@ input[readonly]{background:#eef1f6;color:#5d6678}
   <button type="button" style="background:#e9edf5" onclick="editTransfer()">Modifye enfòmasyon yo</button>
   <p class="small">Pa gen OTP reyèl ni lajan reyèl k ap sikile.</p>
  </div>
+ <div id="firstPinModal" class="card hidden" role="dialog" aria-modal="true" aria-labelledby="firstPinTitle" style="border:2px solid #e6b84b">
+  <h3 id="firstPinTitle">🔐 Kreye premye PIN sekirite ou</h3>
+  <p>Kont ou poko gen PIN sekirite. Kreye yon PIN 4 chif pou kontinye ak transfè a.</p>
+  <label for="firstPinInput">Nouvo PIN (4 chif)</label><input id="firstPinInput" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="new-password" placeholder="••••">
+  <label for="firstPinConfirm">Konfime PIN lan</label><input id="firstPinConfirm" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="new-password" placeholder="••••">
+  <button type="button" id="createFirstPinBtn" onclick="createFirstPinFromTransfer()">Kreye PIN mwen</button>
+  <button type="button" style="background:#e9edf5" onclick="cancelFirstPinCreation()">Pita</button>
+  <p id="firstPinMessage" class="small" aria-live="polite"></p>
+ </div>
 </section>
 
 <section id="qrpage" class="hidden">
@@ -207,13 +216,6 @@ input[readonly]{background:#eef1f6;color:#5d6678}
   <label for="contact">Nimewo telefòn (pa ka modifye)</label><input type="text" id="contact" readonly>
   <label for="emailDisplay">Imèl (pa ka modifye)</label><input type="email" id="emailDisplay" readonly>
   <p class="small">Pou sekirite kont ou, enfòmasyon pwofil sa yo pa ka modifye nan aplikasyon an.</p>
- </div>
- <div class="card"><h3>🔑 Kreye PIN sekirite mwen</h3>
-  <p class="small">Si ou te kreye kont ou anvan sistèm PIN lan, ou ka kreye premye PIN ou isit la. PIN lan dwe gen 4 chif.</p>
-  <label for="existingPin">Nouvo PIN sekirite (4 chif)</label><input id="existingPin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="new-password" placeholder="••••">
-  <label for="existingPinConfirm">Konfime PIN sekirite a</label><input id="existingPinConfirm" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="new-password" placeholder="••••">
-  <button type="button" onclick="createPinForExistingAccount()">Kreye PIN mwen</button><p id="existingPinMessage" class="small" aria-live="polite"></p>
-  <p class="small">Sa a sèvi sèlman pou kreye premye PIN lan. Li pa chanje yon PIN ki deja egziste.</p>
  </div>
  <div class="card"><h3>🔐 Chanje modpas mwen</h3>
   <label for="currentPassword">Modpas aktyèl</label><input id="currentPassword" type="password" autocomplete="current-password">
@@ -259,7 +261,7 @@ input[readonly]{background:#eef1f6;color:#5d6678}
 </main>
 <nav>
  <button class="active" id="nav-home" onclick="showPage('home')"><span>🏠</span>Akèy</button>
- <button id="nav-transfer" onclick="showPage('transfer')"><span>💸</span>Transfè</button>
+ <button id="nav-transfer" onclick="openTransferPage()"><span>💸</span>Transfè</button>
  <button id="nav-qrpage" onclick="showPage('qrpage')"><span>📷</span>QR Code</button>
  <button id="nav-settings" onclick="showPage('settings')"><span>⚙️</span>Paramèt</button>
 </nav>
@@ -667,6 +669,59 @@ async function refreshCloudData(){
  }
  finally{loadingCloud=false;}
 }
+async function openTransferPage(){
+ showPage("transfer");
+ const modal=document.getElementById("firstPinModal");
+ const message=document.getElementById("firstPinMessage");
+ if(modal)modal.classList.add("hidden");
+ try{
+  requireUser();
+  const {data,error}=await authClient.rpc("customer_has_pin");
+  if(error)throw error;
+  const hasPin=(typeof data==="boolean")?data:(data&&typeof data.has_pin==="boolean"?data.has_pin:false);
+  if(!hasPin){
+   document.getElementById("firstPinInput").value="";
+   document.getElementById("firstPinConfirm").value="";
+   if(message)message.textContent="";
+   modal.classList.remove("hidden");
+   modal.scrollIntoView({behavior:"smooth",block:"center"});
+  }
+ }catch(error){
+  console.error("Verifikasyon PIN lan echwe:",error);
+  alert("Nou pa kapab verifye si kont ou gen PIN. Verifye fonksyon customer_has_pin nan Supabase epi eseye ankò. Detay: "+error.message);
+ }
+}
+async function createFirstPinFromTransfer(){
+ const pinInput=document.getElementById("firstPinInput");
+ const confirmInput=document.getElementById("firstPinConfirm");
+ const message=document.getElementById("firstPinMessage");
+ const button=document.getElementById("createFirstPinBtn");
+ const pin=pinInput.value.trim();
+ const confirmation=confirmInput.value.trim();
+ try{
+  requireUser();
+  if(!/^[0-9]{4}$/.test(pin))throw new Error("PIN lan dwe gen egzakteman 4 chif.");
+  if(pin!==confirmation)throw new Error("De PIN yo pa menm.");
+  button.disabled=true;
+  const {data,error}=await authClient.rpc("create_customer_pin",{p_pin:pin});
+  if(error)throw error;
+  if(data&&data.success===false)throw new Error(data.message||"PIN lan pa t kapab kreye.");
+  pinInput.value="";confirmInput.value="";
+  document.getElementById("firstPinModal").classList.add("hidden");
+  alert("PIN sekirite ou kreye avèk siksè. Kounye a ou ka kontinye ak transfè ou.");
+ }catch(error){
+  pinInput.value="";confirmInput.value="";
+  const detail=String(error.message||error);
+  message.textContent=detail.toLowerCase().includes("duplicate")||detail.toLowerCase().includes("unique")||detail.toLowerCase().includes("deja gen")
+   ?"Kont sa a deja gen yon PIN. Fèmen fenèt sa a epi antre PIN ou nan verifikasyon transfè a."
+   :"Kreyasyon PIN lan echwe: "+detail;
+ }finally{button.disabled=false;}
+}
+function cancelFirstPinCreation(){
+ document.getElementById("firstPinModal").classList.add("hidden");
+ document.getElementById("firstPinInput").value="";
+ document.getElementById("firstPinConfirm").value="";
+}
 function showPage(page){
  stopScanner();
  document.querySelectorAll("main > section").forEach(s=>s.classList.add("hidden"));
@@ -682,29 +737,6 @@ function openDeposit(){showPage("depositPage");}
 
 async function registerDemo(){
  alert("Enfòmasyon pwofil yo pa ka modifye apre kreyasyon kont lan.");
-}
-async function createPinForExistingAccount(){
- const message=document.getElementById("existingPinMessage");
- const pinInput=document.getElementById("existingPin");
- const confirmInput=document.getElementById("existingPinConfirm");
- const pin=pinInput.value.trim();
- const confirmation=confirmInput.value.trim();
- try{
-  requireUser();
-  if(!/^[0-9]{4}$/.test(pin))throw new Error("PIN lan dwe gen egzakteman 4 chif.");
-  if(pin!==confirmation)throw new Error("De PIN yo pa menm.");
-  const {data,error}=await authClient.rpc("create_customer_pin",{p_pin:pin});
-  if(error)throw error;
-  if(data&&data.success===false)throw new Error(data.message||"PIN lan pa t kapab kreye.");
-  pinInput.value="";confirmInput.value="";
-  message.textContent="PIN sekirite ou kreye avèk siksè. Kounye a ou ka fè transfè demonstrasyon.";
- }catch(error){
-  pinInput.value="";confirmInput.value="";
-  const msg=String(error.message||error);
-  message.textContent=msg.toLowerCase().includes("duplicate")||msg.toLowerCase().includes("unique")||msg.toLowerCase().includes("already")||msg.toLowerCase().includes("deja gen")
-   ?"Kont sa a sanble deja gen yon PIN. Seksyon sa a kreye premye PIN lan sèlman; li pa ka ranplase yon PIN ki deja egziste."
-   :"Kreyasyon PIN lan echwe: "+msg;
- }
 }
 async function changePasswordFromSettings(){
  const message=document.getElementById("passwordChangeMessage");
