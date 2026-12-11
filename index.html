@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TransfertPlus V18 PIN NAN TRANSFÈ</title>
+<title>TransfertPlus V19 LIMIT KONT</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f3f5fa;color:#14213d;padding-bottom:85px}
@@ -108,6 +108,12 @@ input[readonly]{background:#eef1f6;color:#5d6678}
    <div id="adminAgentsStatus" class="admin-status" role="status" style="margin-top:12px">Peze bouton an pou chaje lis ajan yo.</div>
    <div id="adminAgentsList" aria-live="polite"></div>
   </div>
+  <div class="card"><h3>Demann elajisman kont <span id="adminLimitCount" class="admin-count">0 demann</span></h3>
+   <p class="small">Verifye enfòmasyon kliyan yo ak dokiman yo. Apwobasyon an mete nouvo limit HTG ak USD sou bous kliyan an.</p>
+   <button type="button" id="refreshAdminLimitsBtn" onclick="loadAdminLimitRequests()">🔄 Chaje demann elajisman yo</button>
+   <div id="adminLimitsStatus" class="admin-status" role="status" style="margin-top:12px">Peze bouton an pou chaje demann yo.</div>
+   <div id="adminLimitsList" aria-live="polite"></div>
+  </div>
   <div class="card"><h3>Kontwòl TransfertPlus</h3>
    <div class="admin-item"><strong>Jesyon ajan</strong><p class="small">Validasyon ak refi ajan PENDING fèt atravè fonksyon sekirize Supabase. Ajan ki ACTIVE ka antre nan espas ajan an.</p></div>
    <div class="admin-item"><strong>Demann depo ak retrè</strong><p class="small">Pwochen etap: revizyon ak apwobasyon atravè fonksyon sekirize.</p></div>
@@ -209,6 +215,23 @@ input[readonly]{background:#eef1f6;color:#5d6678}
 
 <section id="settings" class="hidden">
  <h2>⚙️ Paramèt</h2><button type="button" onclick="logoutUser()" style="background:#e9edf5">Dekonekte</button>
+ <div class="card"><h3>🏦 Limit kont mwen</h3>
+  <p id="accountLimitsDisplay" class="notice">Ap chaje limit kont ou...</p>
+  <p id="accountLimitRequestStatus" class="small" aria-live="polite"></p>
+  <h4>Demann pou elaji kont lan</h4>
+  <p class="small">Si ou bezwen konsève plis lajan sou bous ou, soumèt enfòmasyon idantite ou ak yon dokiman. Administratè a ap verifye demann lan.</p>
+  <label for="upgradeIdentityType">Kalite pyès idantite</label>
+  <select id="upgradeIdentityType" required><option value="">Chwazi pyès la</option><option value="CIN">Kat idantifikasyon nasyonal (CIN)</option><option value="PASSPORT">Paspò</option><option value="DRIVER_LICENSE">Pèmi kondwi</option><option value="OTHER">Lòt pyès ofisyèl</option></select>
+  <label for="upgradeIdentityNumber">Nimewo pyès idantite</label><input id="upgradeIdentityNumber" type="text" maxlength="80" autocomplete="off">
+  <label for="upgradeAddress">Adrès kote w rete</label><input id="upgradeAddress" type="text" maxlength="250" autocomplete="street-address">
+  <label for="upgradeOccupation">Pwofesyon / Aktivite</label><input id="upgradeOccupation" type="text" maxlength="120">
+  <label for="upgradeReason">Poukisa ou bezwen elaji limit kont lan?</label><textarea id="upgradeReason" maxlength="1000" rows="3" style="width:100%;padding:12px;border:1px solid #d6dce8;border-radius:10px;font:inherit"></textarea>
+  <label for="upgradeHTGLimit">Nouvo limit ou mande pou HTG</label><input id="upgradeHTGLimit" type="number" min="50000.01" step="0.01" placeholder="Egzanp: 100000">
+  <label for="upgradeUSDLimit">Nouvo limit ou mande pou USD</label><input id="upgradeUSDLimit" type="number" min="300.01" step="0.01" placeholder="Egzanp: 1000">
+  <label for="upgradeIdentityFile">Telechaje pyès idantite a (JPG, PNG oswa PDF; 5 MB maksimòm)</label><input id="upgradeIdentityFile" type="file" accept="image/jpeg,image/png,application/pdf">
+  <button type="button" id="submitLimitRequestBtn" onclick="submitAccountLimitRequest()">Soumèt demann elajisman an</button>
+  <p class="small">Dokiman an estoke nan yon espas prive. Se administratè otorize a sèlman ki kapab verifye li. Pa voye modpas oswa PIN ou.</p>
+ </div>
  <div class="card"><h3>📜 Istorik tranzaksyon</h3><p id="cloudStatus" class="small" aria-live="polite">Ap konekte ak Supabase...</p><div id="transactionHistory"><p class="small">Pa gen tranzaksyon pou kounye a.</p></div></div>
  <div class="card"><h3>👤 Kont kliyan mwen</h3><div id="accountStatus" class="notice">Ap chaje pwofil kliyan an...</div>
   <label for="fullname">Non konplè (pa ka modifye)</label><input type="text" id="fullname" readonly>
@@ -350,6 +373,7 @@ async function showAuthenticatedApp(user){
    document.getElementById("adminShell").style.display="block";
    document.getElementById("adminIdentity").textContent="Kont konekte: "+(user.email||"Imèl pa disponib")+" · Wòl: ADMIN";
    await loadAdminAgents();
+   await loadAdminLimitRequests();
    return;
   }
  }catch(error){
@@ -378,7 +402,108 @@ async function showAuthenticatedApp(user){
  await loadCustomerProfile(user);
  await refreshCloudData();
  await refreshWalletBalances();
+ await loadAccountLimitInfo();
 }
+async function getCurrentClientId(){
+ const user=requireUser();
+ const {data,error}=await authClient.from("Clients").select("id").eq("auth_user_id",user.id).maybeSingle();
+ if(error)throw error;
+ if(!data)throw new Error("Pwofil kliyan an poko disponib.");
+ return data.id;
+}
+async function loadAccountLimitInfo(){
+ const display=document.getElementById("accountLimitsDisplay");
+ const requestStatus=document.getElementById("accountLimitRequestStatus");
+ if(!display)return;
+ try{
+  const clientId=await getCurrentClientId();
+  const {data:wallets,error}=await authClient.from("comptes").select("devise,solde,limite_solde,statut").eq("client_id",clientId);
+  if(error)throw error;
+  const h=(wallets||[]).find(w=>w.devise==="HTG");
+  const u=(wallets||[]).find(w=>w.devise==="USD");
+  display.textContent="HTG: "+Number(h?.solde||0).toLocaleString()+" / "+Number(h?.limite_solde||50000).toLocaleString()+" HTG · USD: "+Number(u?.solde||0).toLocaleString()+" / "+Number(u?.limite_solde||300).toLocaleString()+" USD. Limit la konsène balans maksimòm ou ka kenbe, li pa limite kantite transfè ou fè.";
+  const {data:requests,error:requestError}=await authClient.from("account_limit_requests").select("status,created_at,admin_note").order("created_at",{ascending:false}).limit(5);
+  if(requestError)throw requestError;
+  if(requestStatus){
+   if((requests||[]).some(r=>r.status==="PENDING"))requestStatus.textContent="Demann elajisman ou an ap tann verifikasyon administratè a.";
+   else if(requests?.length){const latest=requests[0];requestStatus.textContent="Dènye demann: "+latest.status+(latest.admin_note?" — "+latest.admin_note:"");}
+   else requestStatus.textContent="Ou poko soumèt demann elajisman.";
+  }
+ }catch(error){console.error(error);display.textContent="Nou pa kapab chaje limit kont lan: "+error.message;}
+}
+async function submitAccountLimitRequest(){
+ const btn=document.getElementById("submitLimitRequestBtn");
+ const file=document.getElementById("upgradeIdentityFile")?.files?.[0];
+ const identityType=document.getElementById("upgradeIdentityType").value;
+ const identityNumber=document.getElementById("upgradeIdentityNumber").value.trim();
+ const address=document.getElementById("upgradeAddress").value.trim();
+ const occupation=document.getElementById("upgradeOccupation").value.trim();
+ const reason=document.getElementById("upgradeReason").value.trim();
+ const htg=Number(document.getElementById("upgradeHTGLimit").value);
+ const usd=Number(document.getElementById("upgradeUSDLimit").value);
+ if(!identityType||!identityNumber||!address||!occupation||!reason||!file||!Number.isFinite(htg)||!Number.isFinite(usd)){alert("Tanpri ranpli tout chan yo epi mete dokiman idantite a.");return;}
+ if(htg<=50000||usd<=300){alert("Nouvo limit ou mande yo dwe pi wo pase 50,000 HTG ak 300 USD.");return;}
+ if(file.size>5*1024*1024){alert("Dokiman an depase 5 MB.");return;}
+ if(!["image/jpeg","image/png","application/pdf"].includes(file.type)){alert("Dokiman an dwe JPG, PNG oswa PDF.");return;}
+ btn.disabled=true;
+ try{
+  const user=requireUser();const clientId=await getCurrentClientId();
+  const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+  const path=user.id+"/"+Date.now()+"_"+safeName;
+  const {error:uploadError}=await authClient.storage.from("kyc-documents").upload(path,file,{contentType:file.type,upsert:false});
+  if(uploadError)throw uploadError;
+  const {error}=await authClient.from("account_limit_requests").insert({
+   auth_user_id:user.id,client_id:clientId,identity_type:identityType,identity_number:identityNumber,
+   residential_address:address,occupation,reason,requested_htg_limit:htg,requested_usd_limit:usd,document_path:path,status:"PENDING"
+  });
+  if(error){await authClient.storage.from("kyc-documents").remove([path]);throw error;}
+  document.getElementById("upgradeIdentityFile").value="";
+  document.getElementById("upgradeIdentityNumber").value="";
+  document.getElementById("upgradeAddress").value="";
+  document.getElementById("upgradeOccupation").value="";
+  document.getElementById("upgradeReason").value="";
+  document.getElementById("upgradeHTGLimit").value="";
+  document.getElementById("upgradeUSDLimit").value="";
+  alert("Demann elajisman an soumèt. Limit aktyèl ou yo rete menm jan jiskaske administratè a verifye epi apwouve demann lan.");
+  await loadAccountLimitInfo();
+ }catch(error){console.error(error);alert("Nou pa kapab soumèt demann lan: "+error.message);}
+ finally{btn.disabled=false;}
+}
+async function loadAdminLimitRequests(){
+ const status=document.getElementById("adminLimitsStatus"),list=document.getElementById("adminLimitsList"),count=document.getElementById("adminLimitCount"),btn=document.getElementById("refreshAdminLimitsBtn");
+ if(!status||!list)return;status.textContent="Ap chaje demann yo...";list.replaceChildren();if(btn)btn.disabled=true;
+ try{
+  const {data,error}=await authClient.rpc("admin_list_account_limit_requests");if(error)throw error;
+  const rows=Array.isArray(data)?data:[];count.textContent=rows.length+" demann";
+  if(!rows.length){status.textContent="Pa gen demann elajisman k ap tann.";return;}
+  status.textContent="Demann elajisman yo chaje.";
+  for(const item of rows){
+   const row=document.createElement("div");row.className="admin-agent-row";
+   const title=document.createElement("strong");title.textContent=(item.full_name||"Kliyan")+" — Demann #"+item.request_id;
+   const details=document.createElement("p");details.className="admin-agent-meta";details.textContent="Kontak: "+(item.contact||"—")+" · Pyès: "+item.identity_type+" · Nimewo: "+item.identity_number;
+   const more=document.createElement("p");more.className="admin-agent-meta";more.textContent="Adrès: "+item.residential_address+" · Aktivite: "+item.occupation+" · Rezon: "+item.reason;
+   const limits=document.createElement("p");limits.className="admin-agent-meta";limits.textContent="Limit mande: "+Number(item.requested_htg_limit).toLocaleString()+" HTG ak "+Number(item.requested_usd_limit).toLocaleString()+" USD · Soumèt: "+new Date(item.created_at).toLocaleString();
+   row.append(title,details,more,limits);
+   if(item.document_path){const {data:signed,error:signedError}=await authClient.storage.from("kyc-documents").createSignedUrl(item.document_path,300);if(!signedError&&signed?.signedUrl){const link=document.createElement("a");link.href=signed.signedUrl;link.target="_blank";link.rel="noopener";link.textContent="📄 Louvri pyès idantite a (lyen 5 minit)";row.appendChild(link);}}
+   const actions=document.createElement("div");actions.className="admin-agent-actions";
+   const approve=document.createElement("button");approve.type="button";approve.textContent="✓ Apwouve limit yo";approve.addEventListener("click",()=>reviewAccountLimitRequest(item.request_id,true,approve,actions));
+   const reject=document.createElement("button");reject.type="button";reject.className="reject";reject.textContent="✕ Refize";reject.addEventListener("click",()=>reviewAccountLimitRequest(item.request_id,false,reject,actions));
+   actions.append(approve,reject);row.appendChild(actions);list.appendChild(row);
+  }
+ }catch(error){console.error(error);status.textContent="Nou pa kapab chaje demann yo: "+error.message;}
+ finally{if(btn)btn.disabled=false;}
+}
+async function reviewAccountLimitRequest(requestId,approve,button,actions){
+ let note="";if(!approve){note=prompt("Ekri rezon refi a:");if(note===null)return;if(!note.trim()){alert("Mete yon rezon pou refi a.");return;}}
+ else if(!confirm("Apwouve limit HTG ak USD kliyan an mande yo?"))return;
+ button.disabled=true;
+ try{
+  const {data,error}=await authClient.rpc("admin_review_account_limit_request",{p_request_id:requestId,p_approve:approve,p_admin_note:note});
+  if(error)throw error;if(data&&data.success===false)throw new Error(data.message||"Aksyon an pa reyisi.");
+  actions.remove();await loadAdminLimitRequests();alert(approve?"Nouvo limit kliyan an aktive.":"Demann elajisman an refize.");
+ }catch(error){console.error(error);alert("Nou pa kapab trete demann lan: "+error.message);button.disabled=false;}
+}
+
 async function loadAdminAgents(){
  const statusBox=document.getElementById("adminAgentsStatus");
  const listBox=document.getElementById("adminAgentsList");
