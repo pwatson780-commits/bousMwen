@@ -114,6 +114,19 @@ input[readonly]{background:#eef1f6;color:#5d6678}
    <div id="adminLimitsStatus" class="admin-status" role="status" style="margin-top:12px">Peze bouton an pou chaje demann yo.</div>
    <div id="adminLimitsList" aria-live="polite"></div>
   </div>
+  <div class="card" id="adminFeeSettingsCard">
+   <h3>💰 Paramèt frè ak komisyon</h3>
+   <p class="small">Modifye tarif yo san chanje kòd aplikasyon an. Pataje frè transfè a dwe toujou egal 100%.</p>
+   <label for="feeTransferRate">Frè transfè (%)</label><input id="feeTransferRate" type="number" min="0" max="100" step="0.01" inputmode="decimal">
+   <label for="feeCompanyShare">Pati konpayi an (%)</label><input id="feeCompanyShare" type="number" min="0" max="100" step="0.01" inputmode="decimal">
+   <label for="feeAgentShare">Pati ajan an (%)</label><input id="feeAgentShare" type="number" min="0" max="100" step="0.01" inputmode="decimal">
+   <label for="feeWithdrawalRate">Frè retrè (%)</label><input id="feeWithdrawalRate" type="number" min="0" max="100" step="0.01" inputmode="decimal">
+   <label for="feeDepositRate">Frè depo (%)</label><input id="feeDepositRate" type="number" min="0" max="100" step="0.01" inputmode="decimal">
+   <button type="button" id="saveAdminFeeSettingsBtn" onclick="saveAdminFeeSettings()">💾 Sove nouvo tarif yo</button>
+   <button type="button" id="refreshAdminFeeSettingsBtn" onclick="loadAdminFeeSettings()" style="background:#e9edf5">🔄 Rafrechi tarif yo</button>
+   <div id="adminFeeSettingsStatus" class="admin-status" role="status" style="margin-top:12px">Ap chaje paramèt frè yo...</div>
+   <p id="adminFeeSettingsUpdated" class="small"></p>
+  </div>
   <div class="card"><h3>Kontwòl TransfertPlus</h3>
    <div class="admin-item"><strong>Jesyon ajan</strong><p class="small">Validasyon ak refi ajan PENDING fèt atravè fonksyon sekirize Supabase. Ajan ki ACTIVE ka antre nan espas ajan an.</p></div>
    <div class="admin-item"><strong>Demann depo ak retrè</strong><p class="small">Pwochen etap: revizyon ak apwobasyon atravè fonksyon sekirize.</p></div>
@@ -469,6 +482,68 @@ async function submitAccountLimitRequest(){
  }catch(error){console.error(error);alert("Nou pa kapab soumèt demann lan: "+error.message);}
  finally{btn.disabled=false;}
 }
+async function loadAdminFeeSettings(){
+ const status=document.getElementById("adminFeeSettingsStatus");
+ const refresh=document.getElementById("refreshAdminFeeSettingsBtn");
+ if(!status)return;
+ status.textContent="Ap chaje paramèt frè yo...";
+ if(refresh)refresh.disabled=true;
+ try{
+  const {data,error}=await authClient.from("system_fee_settings")
+   .select("transfer_fee_rate,company_transfer_share,agent_transfer_share,withdrawal_fee_rate,deposit_fee_rate,updated_at,updated_by")
+   .eq("id",1).single();
+  if(error)throw error;
+  document.getElementById("feeTransferRate").value=Number(data.transfer_fee_rate).toFixed(2);
+  document.getElementById("feeCompanyShare").value=Number(data.company_transfer_share).toFixed(2);
+  document.getElementById("feeAgentShare").value=Number(data.agent_transfer_share).toFixed(2);
+  document.getElementById("feeWithdrawalRate").value=Number(data.withdrawal_fee_rate).toFixed(2);
+  document.getElementById("feeDepositRate").value=Number(data.deposit_fee_rate).toFixed(2);
+  status.textContent="Paramèt frè yo chaje avèk siksè.";
+  document.getElementById("adminFeeSettingsUpdated").textContent=
+   "Dènye mizajou: "+(data.updated_at?new Date(data.updated_at).toLocaleString():"Pa disponib");
+ }catch(error){
+  console.error("Chajman paramèt frè yo echwe:",error);
+  status.textContent="Nou pa kapab chaje paramèt yo: "+(error.message||String(error));
+ }finally{if(refresh)refresh.disabled=false;}
+}
+async function saveAdminFeeSettings(){
+ const button=document.getElementById("saveAdminFeeSettingsBtn");
+ const status=document.getElementById("adminFeeSettingsStatus");
+ const values={
+  p_transfer_fee_rate:Number(document.getElementById("feeTransferRate").value),
+  p_company_transfer_share:Number(document.getElementById("feeCompanyShare").value),
+  p_agent_transfer_share:Number(document.getElementById("feeAgentShare").value),
+  p_withdrawal_fee_rate:Number(document.getElementById("feeWithdrawalRate").value),
+  p_deposit_fee_rate:Number(document.getElementById("feeDepositRate").value)
+ };
+ const fields=Object.values(values);
+ if(fields.some(value=>!Number.isFinite(value)||value<0||value>100)){
+  status.textContent="Tout pousantaj dwe ant 0% ak 100%.";
+  return;
+ }
+ if(Math.round((values.p_company_transfer_share+values.p_agent_transfer_share)*100)/100!==100){
+  status.textContent="Pati konpayi an ak pati ajan an dwe egal 100%.";
+  return;
+ }
+ if(fields.some(value=>Math.round(value*100)!==value*100)){
+  status.textContent="Sèvi ak 2 chif desimal maksimòm.";
+  return;
+ }
+ if(!window.confirm("Èske ou konfime nouvo tarif ak pataj komisyon sa yo?"))return;
+ button.disabled=true;
+ status.textContent="Ap anrejistre nouvo paramèt yo...";
+ try{
+  const {data,error}=await authClient.rpc("admin_update_fee_settings",values);
+  if(error)throw error;
+  if(!data||data.success!==true)throw new Error(data?.message||"Supabase pa konfime mizajou a.");
+  status.textContent="Nouvo tarif yo anrejistre avèk siksè.";
+  await loadAdminFeeSettings();
+ }catch(error){
+  console.error("Mizajou paramèt frè yo echwe:",error);
+  status.textContent="Mizajou an echwe: "+(error.message||String(error));
+ }finally{button.disabled=false;}
+}
+
 async function loadAdminLimitRequests(){
  const status=document.getElementById("adminLimitsStatus"),list=document.getElementById("adminLimitsList"),count=document.getElementById("adminLimitCount"),btn=document.getElementById("refreshAdminLimitsBtn");
  if(!status||!list)return;status.textContent="Ap chaje demann yo...";list.replaceChildren();if(btn)btn.disabled=true;
