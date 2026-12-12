@@ -104,9 +104,9 @@ input[readonly]{background:#eef1f6;color:#5d6678}
     <label for="agentApplyOccupation">Aktivite pwofesyonèl</label><input id="agentApplyOccupation" required>
     <label for="agentApplyIdentityType">Kalite pyès idantite</label><select id="agentApplyIdentityType" required><option value="">Chwazi</option><option value="CIN">CIN</option><option value="Paspò">Paspò</option><option value="Lisans">Lisans</option></select>
     <label for="agentApplyIdentityNumber">Nimewo pyès idantite</label><input id="agentApplyIdentityNumber" autocomplete="off" required>
-    <label for="agentApplyIdFront">Foto devan / paj idantite pyès la (JPG, PNG oswa WEBP)</label><input id="agentApplyIdFront" type="file" accept="image/jpeg,image/png,image/webp" required>
-    <label for="agentApplyIdBack" id="agentApplyIdBackLabel">Foto dèyè pyès idantite a (obligatwa pou CIN ak lisans)</label><input id="agentApplyIdBack" type="file" accept="image/jpeg,image/png,image/webp">
-    <label for="agentApplySelfie">Selfie ou (figi ou dwe klè, san filtè)</label><input id="agentApplySelfie" type="file" accept="image/jpeg,image/png,image/webp" capture="user" required>
+    <label for="agentApplyIdFront">Foto devan / paj idantite pyès la (JPG, PNG oswa WEBP)</label><input id="agentApplyIdFront" type="file" accept="image/*" capture="environment" required>
+    <label for="agentApplyIdBack" id="agentApplyIdBackLabel">Foto dèyè pyès idantite a (obligatwa pou CIN ak lisans)</label><input id="agentApplyIdBack" type="file" accept="image/*" capture="environment">
+    <label for="agentApplySelfie">Selfie ou (figi ou dwe klè, san filtè)</label><input id="agentApplySelfie" type="file" accept="image/*" capture="user" required>
     <p class="small">Chak foto dwe klè, JPG/PNG/WEBP, epi pa depase 5 MB. Foto yo estoke nan espas prive; se administratè otorize sèlman ki ka verifye yo.</p>
     <label for="agentApplyPin">Kreye PIN ajan 4 chif</label><input id="agentApplyPin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="new-password" required>
     <label for="agentApplyPinConfirm">Konfime PIN ajan an</label><input id="agentApplyPinConfirm" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="new-password" required>
