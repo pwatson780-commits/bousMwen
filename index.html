@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TransfertPlus V19 LIMIT KONT</title>
+<title>TransfertPlus V20 — FRAIS, ADMIN & ENSKRIPSYON AJAN</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f3f5fa;color:#14213d;padding-bottom:85px}
@@ -56,6 +56,8 @@ footer{text-align:center;padding:20px;color:#777;font-size:12px}
 #appShell{display:none}
 input[readonly]{background:#eef1f6;color:#5d6678}
 .auth-link{background:transparent;color:#244477;text-decoration:underline;padding:6px;margin-top:4px}
+.agent-apply-card{margin-top:14px;padding-top:14px;border-top:1px solid #e8ecf3}
+.agent-apply-card label{display:block;margin-top:8px;font-size:14px;font-weight:600}
 .file-scan{background:#e9edf5;color:#14213d}
 @media(max-width:380px){main{padding:12px}.actions{gap:7px}.actions button{padding:12px 7px;font-size:13px}}
 </style>
@@ -87,6 +89,28 @@ input[readonly]{background:#eef1f6;color:#5d6678}
    <p class="small">PIN sa a ap sèvi pou konfime transfè ou yo. Pa pataje li ak pèsonn.</p>
    <button type="submit" id="signupBtn">Kreye kont mwen</button>
   </form>
+  <div class="agent-apply-card">
+   <button type="button" id="showAgentApply" class="auth-link" onclick="switchAuth('agent')">🤝 Mande vin ajan TransfertPlus</button>
+   <form id="agentApplicationForm" class="hidden">
+    <h3>Demann enskripsyon ajan</h3>
+    <p class="small">Ou dwe deja gen yon kont TransfertPlus verifye pa imèl. Konekte ak kont sa a pou soumèt demann ajan ou.</p>
+    <label for="agentApplyEmail">Imèl kont ou</label><input id="agentApplyEmail" type="email" autocomplete="email" required>
+    <label for="agentApplyPassword">Modpas kont ou</label><input id="agentApplyPassword" type="password" autocomplete="current-password" required>
+    <label for="agentApplyName">Non konplè</label><input id="agentApplyName" autocomplete="name" required>
+    <label for="agentApplyDob">Dat nesans</label><input id="agentApplyDob" type="date" required>
+    <label for="agentApplyPhone">Nimewo telefòn</label><input id="agentApplyPhone" type="tel" placeholder="+509..." required>
+    <label for="agentApplyAddress">Adrès rezidans</label><input id="agentApplyAddress" required>
+    <label for="agentApplyLocation">Zòn sèvis / komin</label><input id="agentApplyLocation" placeholder="Egzanp: Petyonvil, Lwès" required>
+    <label for="agentApplyOccupation">Aktivite pwofesyonèl</label><input id="agentApplyOccupation" required>
+    <label for="agentApplyIdentityType">Kalite pyès idantite</label><select id="agentApplyIdentityType" required><option value="">Chwazi</option><option value="CIN">CIN</option><option value="Paspò">Paspò</option><option value="Lisans">Lisans</option></select>
+    <label for="agentApplyIdentityNumber">Nimewo pyès idantite</label><input id="agentApplyIdentityNumber" autocomplete="off" required>
+    <label for="agentApplyPin">Kreye PIN ajan 4 chif</label><input id="agentApplyPin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="new-password" required>
+    <label for="agentApplyPinConfirm">Konfime PIN ajan an</label><input id="agentApplyPinConfirm" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="new-password" required>
+    <p class="small">PIN ajan an diferan ak PIN kliyan an. Li pral estoke kòm hash sekirize; li pa janm anrejistre kòm tèks klè.</p>
+    <button type="submit" id="agentApplySubmit">Soumèt demann ajan an</button>
+    <button type="button" class="auth-link" onclick="switchAuth('login')">Retounen konekte</button>
+   </form>
+  </div>
   <form id="resetPasswordForm" class="hidden">
    <h3>Chwazi yon nouvo modpas</h3>
    <label for="newPassword">Nouvo modpas (omwen 8 karaktè)</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required>
@@ -327,14 +351,15 @@ function authMessage(message,success=false){
  box.textContent=message;box.style.background=success?"#e4f7e9":"#eef2f8";
 }
 function switchAuth(mode){
- const login=mode==="login";
+ const login=mode==="login",agent=mode==="agent",signup=mode==="signup";
  document.getElementById("loginForm").classList.toggle("hidden",!login);
- document.getElementById("signupForm").classList.toggle("hidden",login);
+ document.getElementById("signupForm").classList.toggle("hidden",!signup);
+ document.getElementById("agentApplicationForm").classList.toggle("hidden",!agent);
  document.getElementById("resetPasswordForm").classList.add("hidden");
- document.querySelector(".auth-tabs").classList.remove("hidden");
+ document.querySelector(".auth-tabs").classList.toggle("hidden",agent);
  document.getElementById("showLogin").classList.toggle("active",login);
- document.getElementById("showSignup").classList.toggle("active",!login);
- authMessage(login?"Antre imèl ak modpas ou pou konekte.":"Ranpli enfòmasyon yo pou kreye kont ou.");
+ document.getElementById("showSignup").classList.toggle("active",signup);
+ authMessage(login?"Antre imèl ak modpas ou pou konekte.":agent?"Ranpli demann ajan an avèk menm kont TransfertPlus ou deja verifye.":"Ranpli enfòmasyon yo pou kreye kont ou.");
 }
 function showAuthScreen(){
  currentUser=null;
@@ -397,7 +422,7 @@ async function showAuthenticatedApp(user){
  }
  // Verify whether this authenticated account belongs to an agent before loading the customer area.
  try{
-  const {data:agent,error:agentError}=await authClient.from("agents").select("id,agent_code,full_name,phone,status,is_available,commission_rate").eq("auth_user_id",user.id).maybeSingle();
+  const {data:agent,error:agentError}=await authClient.rpc("get_my_agent_profile");
   if(agentError)throw agentError;
   if(agent){await showAgentSpace(agent);return;}
  }catch(error){
@@ -609,6 +634,12 @@ async function loadAdminAgents(){
 
    // Se sèlman ajan PENDING ki resevwa bouton desizyon.
    if(String(agent.status||"").toUpperCase()==="PENDING"){
+    const detailButton=document.createElement("button");
+    detailButton.type="button";detailButton.style.background="#e9edf5";
+    detailButton.textContent="Gade detay verifikasyon";
+    detailButton.addEventListener("click",()=>showAgentApplicationDetails(agent.id,detailButton,row));
+    row.appendChild(detailButton);
+
     const actions=document.createElement("div");
     actions.className="admin-agent-actions";
 
@@ -635,6 +666,22 @@ async function loadAdminAgents(){
   countBox.textContent="— ajan";
  }finally{if(button)button.disabled=false;}
 }
+async function showAgentApplicationDetails(agentId,button,row){
+ button.disabled=true;button.textContent="Ap chaje detay...";
+ try{
+  const {data,error}=await authClient.rpc("admin_get_agent_application_details",{p_agent_id:agentId});
+  if(error)throw error;
+  if(!data)throw new Error("Pa gen detay aplikasyon ki disponib.");
+  let panel=row.querySelector(".agent-verification-details");
+  if(!panel){panel=document.createElement("div");panel.className="agent-verification-details notice";panel.style.marginTop="10px";row.appendChild(panel);}
+  panel.textContent="Dat nesans: "+(data.date_of_birth||"—")+" · Adrès: "+(data.residential_address||"—")+" · Aktivite: "+(data.occupation||"—")+" · Pyès: "+(data.identity_type||"—")+" · Nimewo pyès: "+(data.identity_number||"—");
+  button.textContent="Rafrechi detay verifikasyon";
+ }catch(error){
+  alert("Nou pa kapab chaje detay aplikasyon an: "+(error.message||String(error)));
+  button.textContent="Gade detay verifikasyon";
+ }finally{button.disabled=false;}
+}
+
 async function updateAdminAgentStatus(agentId,newStatus,clickedButton,actionsBox){
  const actionName=newStatus==="ACTIVE"?"valide":"refize";
  const confirmation=newStatus==="ACTIVE"
@@ -771,6 +818,49 @@ document.getElementById("signupForm").addEventListener("submit",async e=>{
  }catch(err){authMessage("Enskripsyon an pa reyisi: "+(err.message||String(err)));}
  finally{btn.disabled=false;}
 });
+document.getElementById("agentApplicationForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const btn=document.getElementById("agentApplySubmit");btn.disabled=true;
+ try{
+  const email=document.getElementById("agentApplyEmail").value.trim().toLowerCase();
+  const password=document.getElementById("agentApplyPassword").value;
+  const fullName=document.getElementById("agentApplyName").value.trim();
+  const dob=document.getElementById("agentApplyDob").value;
+  const phone=document.getElementById("agentApplyPhone").value.trim();
+  const address=document.getElementById("agentApplyAddress").value.trim();
+  const location=document.getElementById("agentApplyLocation").value.trim();
+  const occupation=document.getElementById("agentApplyOccupation").value.trim();
+  const identityType=document.getElementById("agentApplyIdentityType").value;
+  const identityNumber=document.getElementById("agentApplyIdentityNumber").value.trim();
+  const pin=document.getElementById("agentApplyPin").value;
+  const pinConfirm=document.getElementById("agentApplyPinConfirm").value;
+  if(!/^[0-9]{4}$/.test(pin))throw new Error("PIN ajan an dwe gen egzakteman 4 chif.");
+  if(pin!==pinConfirm)throw new Error("De PIN ajan yo pa menm.");
+  if(!dob||!fullName||!phone||!address||!location||!occupation||!identityNumber)throw new Error("Tanpri ranpli tout enfòmasyon obligatwa yo.");
+  const birth=new Date(dob+"T00:00:00");let age=new Date().getFullYear()-birth.getFullYear();const now=new Date();
+  if(now.getMonth()<birth.getMonth()||(now.getMonth()===birth.getMonth()&&now.getDate()<birth.getDate()))age--;
+  if(!Number.isFinite(age)||age<18)throw new Error("Ajan an dwe gen omwen 18 an.");
+  authMessage("Ap verifye kont ou...");
+  const {data:loginData,error:loginError}=await authClient.auth.signInWithPassword({email,password});
+  if(loginError)throw loginError;
+  const {data:result,error}=await authClient.rpc("submit_agent_application",{
+   p_full_name:fullName,p_date_of_birth:dob,p_phone:phone,p_residential_address:address,
+   p_service_location:location,p_occupation:occupation,p_identity_type:identityType,
+   p_identity_number:identityNumber,p_pin:pin
+  });
+  if(error)throw error;
+  if(result&&result.success===false)throw new Error(result.message||"Demann ajan an pa t kapab anrejistre.");
+  document.getElementById("agentApplyPin").value="";
+  document.getElementById("agentApplyPinConfirm").value="";
+  document.getElementById("agentApplyPassword").value="";
+  authMessage("Demann ajan ou an soumèt avèk siksè. Estati: AN ATANT. Administratè a dwe valide li anvan ou kapab antre nan espas ajan an.",true);
+  await showAuthenticatedApp(loginData.user);
+ }catch(error){
+  console.error("Enskripsyon ajan an echwe:",error);
+  authMessage("Nou pa kapab soumèt demann ajan an: "+(error.message||String(error)));
+ }finally{btn.disabled=false;}
+});
+
 document.getElementById("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();const btn=document.getElementById("loginBtn");btn.disabled=true;
  try{
