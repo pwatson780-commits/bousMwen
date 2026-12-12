@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TransfertPlus V20 — FRAIS, ADMIN & ENSKRIPSYON AJAN</title>
+<title>TransfertPlus V20 — FRAIS, ADMIN & KYC AJAN</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f3f5fa;color:#14213d;padding-bottom:85px}
@@ -104,6 +104,10 @@ input[readonly]{background:#eef1f6;color:#5d6678}
     <label for="agentApplyOccupation">Aktivite pwofesyonèl</label><input id="agentApplyOccupation" required>
     <label for="agentApplyIdentityType">Kalite pyès idantite</label><select id="agentApplyIdentityType" required><option value="">Chwazi</option><option value="CIN">CIN</option><option value="Paspò">Paspò</option><option value="Lisans">Lisans</option></select>
     <label for="agentApplyIdentityNumber">Nimewo pyès idantite</label><input id="agentApplyIdentityNumber" autocomplete="off" required>
+    <label for="agentApplyIdFront">Foto devan / paj idantite pyès la (JPG, PNG oswa WEBP)</label><input id="agentApplyIdFront" type="file" accept="image/jpeg,image/png,image/webp" required>
+    <label for="agentApplyIdBack" id="agentApplyIdBackLabel">Foto dèyè pyès idantite a (obligatwa pou CIN ak lisans)</label><input id="agentApplyIdBack" type="file" accept="image/jpeg,image/png,image/webp">
+    <label for="agentApplySelfie">Selfie ou (figi ou dwe klè, san filtè)</label><input id="agentApplySelfie" type="file" accept="image/jpeg,image/png,image/webp" capture="user" required>
+    <p class="small">Chak foto dwe klè, JPG/PNG/WEBP, epi pa depase 5 MB. Foto yo estoke nan espas prive; se administratè otorize sèlman ki ka verifye yo.</p>
     <label for="agentApplyPin">Kreye PIN ajan 4 chif</label><input id="agentApplyPin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="new-password" required>
     <label for="agentApplyPinConfirm">Konfime PIN ajan an</label><input id="agentApplyPinConfirm" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="new-password" required>
     <p class="small">PIN ajan an diferan ak PIN kliyan an. Li pral estoke kòm hash sekirize; li pa janm anrejistre kòm tèks klè.</p>
@@ -118,7 +122,7 @@ input[readonly]{background:#eef1f6;color:#5d6678}
    <button type="submit" id="saveNewPasswordBtn">Sove nouvo modpas la</button>
   </form>
   <div id="authMessage" role="status" aria-live="polite">Konekte ak imèl ak modpas ou.</div>
-  <p class="small">Premye vèsyon: verifikasyon pa imèl. SMS OTP ak KYC avanse poko aktive. Pa gen transfè lajan reyèl nan pwototip sa a.</p>
+  <p class="small">Premye vèsyon: verifikasyon pa imèl. SMS OTP ak KYC avanse pou kliyan poko aktive. Pa gen transfè lajan reyèl nan pwototip sa a.</p>
  </div>
 </section>
 
@@ -666,6 +670,18 @@ async function loadAdminAgents(){
   countBox.textContent="— ajan";
  }finally{if(button)button.disabled=false;}
 }
+function agentKycFileExtension(file){
+ const map={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"};return map[file.type]||"";
+}
+async function uploadAgentKycFile(user,file,label){
+ const ext=agentKycFileExtension(file);
+ if(!ext)throw new Error(label+": fòma foto a pa valab. Sèvi ak JPG, PNG oswa WEBP.");
+ if(file.size>5*1024*1024)throw new Error(label+": foto a depase 5 MB.");
+ const path=user.id+"/agent-kyc/"+crypto.randomUUID()+"-"+label+"."+ext;
+ const {error}=await authClient.storage.from("kyc-documents").upload(path,file,{contentType:file.type,upsert:false});
+ if(error)throw error;
+ return path;
+}
 async function showAgentApplicationDetails(agentId,button,row){
  button.disabled=true;button.textContent="Ap chaje detay...";
  try{
@@ -674,7 +690,17 @@ async function showAgentApplicationDetails(agentId,button,row){
   if(!data)throw new Error("Pa gen detay aplikasyon ki disponib.");
   let panel=row.querySelector(".agent-verification-details");
   if(!panel){panel=document.createElement("div");panel.className="agent-verification-details notice";panel.style.marginTop="10px";row.appendChild(panel);}
-  panel.textContent="Dat nesans: "+(data.date_of_birth||"—")+" · Adrès: "+(data.residential_address||"—")+" · Aktivite: "+(data.occupation||"—")+" · Pyès: "+(data.identity_type||"—")+" · Nimewo pyès: "+(data.identity_number||"—");
+  panel.replaceChildren();
+  const summary=document.createElement("p");summary.className="admin-agent-meta";
+  summary.textContent="Dat nesans: "+(data.date_of_birth||"—")+" · Adrès: "+(data.residential_address||"—")+" · Aktivite: "+(data.occupation||"—")+" · Pyès: "+(data.identity_type||"—")+" · Nimewo pyès: "+(data.identity_number||"—");panel.appendChild(summary);
+  const docs=[ ["Foto devan / paj idantite",data.id_front_path], ["Foto dèyè",data.id_back_path], ["Selfie ajan an",data.selfie_path] ];
+  for(const [label,path] of docs){
+   const line=document.createElement("p");line.className="admin-agent-meta";
+   if(path){const {data:signed,error:signedError}=await authClient.storage.from("kyc-documents").createSignedUrl(path,300);
+    if(!signedError&&signed?.signedUrl){const link=document.createElement("a");link.href=signed.signedUrl;link.target="_blank";link.rel="noopener noreferrer";link.textContent="📷 Gade "+label+" (lyen 5 minit)";line.appendChild(link);}else line.textContent=label+": pa kapab kreye lyen sekirize a.";
+   }else line.textContent=label+": poko disponib.";
+   panel.appendChild(line);
+  }
   button.textContent="Rafrechi detay verifikasyon";
  }catch(error){
   alert("Nou pa kapab chaje detay aplikasyon an: "+(error.message||String(error)));
@@ -818,6 +844,16 @@ document.getElementById("signupForm").addEventListener("submit",async e=>{
  }catch(err){authMessage("Enskripsyon an pa reyisi: "+(err.message||String(err)));}
  finally{btn.disabled=false;}
 });
+
+document.getElementById("agentApplyIdentityType").addEventListener("change",e=>{
+ const passport=e.target.value==="Paspò";
+ const back=document.getElementById("agentApplyIdBack");
+ const label=document.getElementById("agentApplyIdBackLabel");
+ back.required=!passport;back.disabled=passport;
+ label.textContent=passport?"Foto dèyè (pa obligatwa pou paspò)":"Foto dèyè pyès idantite a (obligatwa pou CIN ak lisans)";
+ if(passport)back.value="";
+});
+
 document.getElementById("agentApplicationForm").addEventListener("submit",async e=>{
  e.preventDefault();
  const btn=document.getElementById("agentApplySubmit");btn.disabled=true;
@@ -832,27 +868,60 @@ document.getElementById("agentApplicationForm").addEventListener("submit",async 
   const occupation=document.getElementById("agentApplyOccupation").value.trim();
   const identityType=document.getElementById("agentApplyIdentityType").value;
   const identityNumber=document.getElementById("agentApplyIdentityNumber").value.trim();
+  const frontFile=document.getElementById("agentApplyIdFront").files[0];
+  const backFile=document.getElementById("agentApplyIdBack").files[0];
+  const selfieFile=document.getElementById("agentApplySelfie").files[0];
   const pin=document.getElementById("agentApplyPin").value;
   const pinConfirm=document.getElementById("agentApplyPinConfirm").value;
   if(!/^[0-9]{4}$/.test(pin))throw new Error("PIN ajan an dwe gen egzakteman 4 chif.");
   if(pin!==pinConfirm)throw new Error("De PIN ajan yo pa menm.");
   if(!dob||!fullName||!phone||!address||!location||!occupation||!identityNumber)throw new Error("Tanpri ranpli tout enfòmasyon obligatwa yo.");
+  if(!frontFile||!selfieFile)throw new Error("Foto devan/paj idantite a ak selfie a obligatwa.");
+  if(identityType!=="Paspò"&&!backFile)throw new Error("Foto dèyè pyès la obligatwa pou CIN ak lisans.");
+  for(const [file,label] of [[frontFile,"Foto devan"],[selfieFile,"Selfie"],...(backFile?[[backFile,"Foto dèyè"]]:[])]){
+   if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error(label+": itilize JPG, PNG oswa WEBP.");
+   if(file.size>5*1024*1024)throw new Error(label+": chak foto dwe pi piti pase 5 MB.");
+  }
   const birth=new Date(dob+"T00:00:00");let age=new Date().getFullYear()-birth.getFullYear();const now=new Date();
   if(now.getMonth()<birth.getMonth()||(now.getMonth()===birth.getMonth()&&now.getDate()<birth.getDate()))age--;
   if(!Number.isFinite(age)||age<18)throw new Error("Ajan an dwe gen omwen 18 an.");
   authMessage("Ap verifye kont ou...");
   const {data:loginData,error:loginError}=await authClient.auth.signInWithPassword({email,password});
   if(loginError)throw loginError;
-  const {data:result,error}=await authClient.rpc("submit_agent_application",{
-   p_full_name:fullName,p_date_of_birth:dob,p_phone:phone,p_residential_address:address,
-   p_service_location:location,p_occupation:occupation,p_identity_type:identityType,
-   p_identity_number:identityNumber,p_pin:pin
-  });
-  if(error)throw error;
-  if(result&&result.success===false)throw new Error(result.message||"Demann ajan an pa t kapab anrejistre.");
+  const uploadedPaths=[];
+  let result;
+  try{
+   authMessage("Ap voye foto pyès idantite ak selfie ou nan espas prive...");
+   const idFrontPath=await uploadAgentKycFile(loginData.user,frontFile,"id-front");uploadedPaths.push(idFrontPath);
+   let idBackPath=null;
+   if(backFile){idBackPath=await uploadAgentKycFile(loginData.user,backFile,"id-back");uploadedPaths.push(idBackPath);}
+   const selfiePath=await uploadAgentKycFile(loginData.user,selfieFile,"selfie");uploadedPaths.push(selfiePath);
+   authMessage("Foto yo an sekirite. Ap anrejistre demann ajan an...");
+   const {data:application,error:applicationError}=await authClient.rpc("submit_agent_application",{
+    p_full_name:fullName,p_date_of_birth:dob,p_phone:phone,p_residential_address:address,
+    p_service_location:location,p_occupation:occupation,p_identity_type:identityType,
+    p_identity_number:identityNumber,p_pin:pin
+   });
+   if(applicationError)throw applicationError;
+   if(application&&application.success===false)throw new Error(application.message||"Demann ajan an pa t kapab anrejistre.");
+   result=application;
+   const {data:saveResult,error:saveError}=await authClient.rpc("save_my_agent_kyc_documents",{
+    p_id_front_path:idFrontPath,p_id_back_path:idBackPath,p_selfie_path:selfiePath
+   });
+   if(saveError)throw saveError;
+   if(saveResult&&saveResult.success===false)throw new Error(saveResult.message||"Dokiman yo pa t kapab asosye ak demann ajan an.");
+  }catch(uploadOrSaveError){
+   // Keep uploaded files only if the application was created and its paths may need recovery.
+   // Storage cleanup is attempted; the application remains PENDING if already created.
+   if(!result)await authClient.storage.from("kyc-documents").remove(uploadedPaths).catch(()=>{});
+   throw uploadOrSaveError;
+  }
   document.getElementById("agentApplyPin").value="";
   document.getElementById("agentApplyPinConfirm").value="";
   document.getElementById("agentApplyPassword").value="";
+  document.getElementById("agentApplyIdFront").value="";
+  document.getElementById("agentApplyIdBack").value="";
+  document.getElementById("agentApplySelfie").value="";
   authMessage("Demann ajan ou an soumèt avèk siksè. Estati: AN ATANT. Administratè a dwe valide li anvan ou kapab antre nan espas ajan an.",true);
   await showAuthenticatedApp(loginData.user);
  }catch(error){
@@ -1332,7 +1401,7 @@ const languageRows = [
   ["Modpas (omwen 8 karaktè)", "Mot de passe (8 caractères minimum)", "Password (at least 8 characters)", "Contraseña (mínimo 8 caracteres)"],
   ["Kreye kont mwen", "Créer mon compte", "Create my account", "Crear mi cuenta"],
   ["Konekte ak imèl ak modpas ou.", "Connectez-vous avec votre e-mail et votre mot de passe.", "Sign in with your email and password.", "Inicia sesión con tu correo y contraseña."],
-  ["Premye vèsyon: verifikasyon pa imèl. SMS OTP ak KYC avanse poko aktive. Pa gen transfè lajan reyèl nan pwototip sa a.", "Première version : vérification par e-mail. Le code OTP par SMS et la vérification KYC avancée ne sont pas encore activés. Aucun transfert d’argent réel n’est effectué dans ce prototype.", "First version: email verification. SMS OTP and advanced KYC are not enabled yet. No real money transfers take place in this prototype.", "Primera versión: verificación por correo electrónico. El código OTP por SMS y la verificación KYC avanzada aún no están activados. Este prototipo no realiza transferencias de dinero reales."],
+  ["Premye vèsyon: verifikasyon pa imèl. SMS OTP ak KYC avanse pou kliyan poko aktive. Pa gen transfè lajan reyèl nan pwototip sa a.", "Première version : vérification par e-mail. Le code OTP par SMS et le KYC avancé des clients ne sont pas encore activés. Aucun transfert d’argent réel n’est effectué dans ce prototype.", "First version: email verification. SMS OTP and advanced customer KYC are not enabled yet. No real money transfers take place in this prototype.", "Primera versión: verificación por correo electrónico. El código OTP por SMS y la verificación KYC avanzada aún no están activados. Este prototipo no realiza transferencias de dinero reales."],
   ["Byenveni sou TransfertPlus", "Bienvenue sur TransfertPlus", "Welcome to TransfertPlus", "Bienvenido a TransfertPlus"],
   ["Balans bous mwen", "Solde de mon portefeuille", "My wallet balance", "Saldo de mi billetera"],
   ["Demo sèlman — pa gen lajan reyèl.", "Démo uniquement — aucun argent réel.", "Demo only — no real money.", "Solo demostración: no hay dinero real."],
